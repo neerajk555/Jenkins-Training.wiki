@@ -18,7 +18,6 @@
 2. Update your system:
    ```bash
    sudo apt update
-   sudo apt upgrade -y
    ```
 3. Verify system resources:
    ```bash
