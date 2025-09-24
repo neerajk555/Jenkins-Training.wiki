@@ -1,124 +1,153 @@
-## Prerequisites
-- Ubuntu machine (can be physical or virtual)
-- Minimum System Requirements:
-  - 256MB RAM (recommended: 2GB+)
-  - 10GB of drive space (recommended)
-  - Java 11 or Java 17 installed
+## Exercise Objectives
+- Set up Jenkins on Ubuntu
+- Configure basic Jenkins settings
+- Verify the installation
+- Learn basic maintenance tasks
 
-## Step-by-Step Installation Guide
+## Lab Requirements
+- Ubuntu machine (physical or VM)
+- Internet connection
+- Sudo privileges
+- 2GB RAM minimum
+- 10GB free disk space
 
-### 1. Update System Packages
-```bash
-sudo apt update
-```
+## Exercise Steps
 
-### 2. Install Java
-Jenkins requires Java to run. Install OpenJDK 17:
-```bash
-sudo apt install openjdk-17-jdk -y
-```
+### Exercise 1: System Preparation
+1. Open your terminal
+2. Update your system:
+   ```bash
+   sudo apt update
+   sudo apt upgrade -y
+   ```
+3. Verify system resources:
+   ```bash
+   free -m
+   df -h
+   ```
 
-Verify Java installation:
-```bash
-java -version
-```
+### Exercise 2: Java Installation
+1. Install OpenJDK 17:
+   ```bash
+   sudo apt install openjdk-17-jdk -y
+   ```
+2. Verify Java installation:
+   ```bash
+   java -version
+   ```
+3. Practice Task: Check Java location:
+   ```bash
+   which java
+   echo $JAVA_HOME
+   ```
 
-### 3. Add Jenkins Repository
-First, add the Jenkins repository key:
-```bash
-curl -fsSL https://pkg.jenkins.io/debian-stable/jenkins.io-2023.key | sudo tee /usr/share/keyrings/jenkins-keyring.asc > /dev/null
-```
+### Exercise 3: Jenkins Repository Setup
+1. Add Jenkins key:
+   ```bash
+   curl -fsSL https://pkg.jenkins.io/debian-stable/jenkins.io-2023.key | sudo tee /usr/share/keyrings/jenkins-keyring.asc > /dev/null
+   ```
+2. Add Jenkins repository:
+   ```bash
+   echo deb [signed-by=/usr/share/keyrings/jenkins-keyring.asc] https://pkg.jenkins.io/debian-stable binary/ | sudo tee /etc/apt/sources.list.d/jenkins.list > /dev/null
+   ```
 
-Add Jenkins repository to the system:
-```bash
-echo deb [signed-by=/usr/share/keyrings/jenkins-keyring.asc] https://pkg.jenkins.io/debian-stable binary/ | sudo tee /etc/apt/sources.list.d/jenkins.list > /dev/null
-```
+### Exercise 4: Jenkins Installation
+1. Update package index:
+   ```bash
+   sudo apt update
+   ```
+2. Install Jenkins:
+   ```bash
+   sudo apt install jenkins -y
+   ```
 
-### 4. Install Jenkins
-Update package index and install Jenkins:
-```bash
-sudo apt update
-sudo apt install jenkins -y
-```
+### Exercise 5: Service Management
+1. Start Jenkins service:
+   ```bash
+   sudo systemctl start jenkins
+   ```
+2. Enable auto-start:
+   ```bash
+   sudo systemctl enable jenkins
+   ```
+3. Practice Task: Check service status:
+   ```bash
+   sudo systemctl status jenkins
+   ```
 
-### 5. Start Jenkins Service
-```bash
-# Start Jenkins service
-sudo systemctl start jenkins
+### Exercise 6: Firewall Configuration
+1. Allow Jenkins port:
+   ```bash
+   sudo ufw allow 8080
+   ```
+2. Check firewall status:
+   ```bash
+   sudo ufw status
+   ```
 
-# Enable Jenkins to start on system boot
-sudo systemctl enable jenkins
+### Exercise 7: Initial Setup
+1. Get admin password:
+   ```bash
+   sudo cat /var/lib/jenkins/secrets/initialAdminPassword
+   ```
+2. Access Jenkins UI:
+   - Open browser
+   - Visit: http://localhost:8080
+3. Complete setup wizard:
+   - Enter admin password
+   - Install suggested plugins
+   - Create admin user
+   - Configure URL
 
-# Check Jenkins status
-sudo systemctl status jenkins
-```
+### Practice Exercises
 
-### 6. Configure Firewall (if enabled)
-If you have UFW firewall enabled:
-```bash
-sudo ufw allow 8080
-sudo ufw status
-```
+#### Exercise A: Security Check
+1. Review current permissions:
+   ```bash
+   ls -l /var/lib/jenkins
+   ```
+2. Check running ports:
+   ```bash
+   sudo netstat -tuln | grep 8080
+   ```
 
-### 7. Access Jenkins Web Interface
-1. Open your web browser
-2. Navigate to: `http://your_server_ip:8080`
+#### Exercise B: Log Analysis
+1. View real-time logs:
+   ```bash
+   sudo tail -f /var/log/jenkins/jenkins.log
+   ```
+2. Search for errors:
+   ```bash
+   sudo grep ERROR /var/log/jenkins/jenkins.log
+   ```
 
-### 8. Initial Jenkins Setup
-1. Get the initial admin password:
-```bash
-sudo cat /var/lib/jenkins/secrets/initialAdminPassword
-```
+#### Exercise C: Backup Practice
+1. Create backup directory:
+   ```bash
+   sudo mkdir /backup/jenkins
+   ```
+2. Copy Jenkins home:
+   ```bash
+   sudo cp -r /var/lib/jenkins/* /backup/jenkins/
+   ```
 
-2. Copy the password displayed in the terminal
-
-3. In your web browser:
-   - Paste the admin password
-   - Choose "Install suggested plugins"
-   - Create your admin user
-   - Configure the instance URL
-   - Click "Start using Jenkins"
-
-## Post-Installation Steps
-
-### 1. Basic Security Measures
-- Change default ports if needed
-- Set up proper user permissions
-- Configure secure HTTPS
-
-### 2. Install Essential Plugins
-Navigate to Manage Jenkins > Manage Plugins to install:
-- Git plugin (if not installed)
-- Pipeline plugin
-- Docker plugin (if using Docker)
-- Backup plugin
-
-### 3. Configure System Settings
-- Configure JDK installations
-- Configure Maven/Gradle if needed
-- Set up email notifications
-- Configure backup settings
-
-## Verification
-1. Create a test pipeline job
-2. Run the job to ensure everything works
-3. Check system logs for any errors:
-```bash
-sudo tail -f /var/log/jenkins/jenkins.log
-```
+## Validation Checklist
+- [ ] Jenkins service is running
+- [ ] Web interface is accessible
+- [ ] Admin user is created
+- [ ] Plugins are installed
+- [ ] Test job runs successfully
 
 ## Troubleshooting Tips
-- If Jenkins fails to start, check logs: `journalctl -u jenkins`
-- Verify Java installation: `java -version`
-- Check port availability: `sudo lsof -i:8080`
-- Ensure proper permissions: `ls -l /var/lib/jenkins`
+- Service won't start: `journalctl -u jenkins`
+- Port conflicts: `sudo lsof -i:8080`
+- Permission issues: `sudo chown -R jenkins:jenkins /var/lib/jenkins`
 
-## Regular Maintenance
-1. Regular backups of Jenkins home directory
-2. Keep Jenkins and plugins updated
-3. Monitor system resources
-4. Review and clean up old builds
-5. Check security advisories regularly
+## Additional Practice
+1. Create a simple pipeline job
+2. Install additional plugins
+3. Configure email notifications
+4. Set up GitHub integration
 
 ---
-Note: Replace `your_server_ip` with your actual server IP address in the instructions above.
+Note: Keep this guide for future reference and practice regularly to maintain familiarity with Jenkins administration.
