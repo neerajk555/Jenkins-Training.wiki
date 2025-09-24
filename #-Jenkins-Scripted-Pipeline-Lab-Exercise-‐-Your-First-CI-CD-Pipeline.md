@@ -1,3 +1,5 @@
+# Jenkins Scripted Pipeline Lab Exercise - Your First CI/CD Pipeline
+
 ## Table of Contents
 1. [Introduction to Jenkins Scripted Pipeline](#introduction)
 2. [Prerequisites](#prerequisites)
@@ -513,30 +515,172 @@ git push origin main
 
 **Explanation**: Configures Jenkins to automatically fetch your pipeline script from GitHub repository.
 
-### Step 8: Install Gradle on Jenkins Node
+### Step 8: Setup Gradle for Jenkins
 
-#### 8.1 Install Gradle Wrapper in Project (Alternative Method)
-If Gradle is not globally installed, add gradle wrapper:
+**Important Decision**: You have two options for handling Gradle in Jenkins. Choose the approach that works best for your setup.
+
+#### 8.1 Option A: Use Gradle Wrapper (Recommended ✅)
+
+The Gradle wrapper is the **preferred approach** because:
+- ✅ Ensures consistent Gradle version across environments
+- ✅ No need to install Gradle on Jenkins server
+- ✅ Self-contained and version-controlled
+- ✅ Industry best practice
+
+**Steps to add Gradle wrapper:**
 
 ```bash
-# In your project directory
+# Method 1: If you have Gradle installed locally
+# In your project directory on your local machine
 gradle wrapper --gradle-version 8.3
 
-# Commit the wrapper
-git add gradlew gradlew.bat gradle/
-git commit -m "Add Gradle wrapper"
+# Method 2: If you don't have Gradle locally, create wrapper manually
+# Download gradle-wrapper.jar and create wrapper files
+mkdir -p gradle/wrapper
+```
+
+**For Method 2 (Manual wrapper creation):**
+
+Create `gradle/wrapper/gradle-wrapper.properties`:
+```properties
+distributionBase=GRADLE_USER_HOME
+distributionPath=wrapper/dists
+distributionUrl=https\://services.gradle.org/distributions/gradle-8.3-bin.zip
+zipStoreBase=GRADLE_USER_HOME
+zipStorePath=wrapper/dists
+```
+
+Create `gradlew` (Linux/Mac):
+```bash
+#!/bin/sh
+exec java -jar "$(dirname "$0")/gradle/wrapper/gradle-wrapper.jar" "$@"
+```
+
+Create `gradlew.bat` (Windows):
+```batch
+@echo off
+java -jar "%~dp0gradle\wrapper\gradle-wrapper.jar" %*
+```
+
+**Make gradlew executable and commit:**
+```bash
+# Make executable
+chmod +x gradlew
+
+# Add wrapper files to git
+git add gradle/ gradlew gradlew.bat
+git commit -m "Add Gradle wrapper for consistent builds"
 git push origin main
 ```
 
-#### 8.2 Or Install Gradle Globally on Jenkins Server
+**Explanation**: The wrapper downloads and uses the specified Gradle version automatically, ensuring consistency across all environments.
+
+#### 8.2 Option B: Install Gradle Globally on Jenkins Server
+
+**When to use this approach:**
+- You prefer global installation
+- Multiple projects will use the same Gradle version
+- You want to avoid wrapper files in your repository
+
+**Installation steps:**
 ```bash
-# Install Gradle
+# Connect to your Jenkins server (Ubuntu)
+# Update package lists
 sudo apt update
+
+# Install Gradle
 sudo apt install gradle -y
 
 # Verify installation
 gradle --version
+
+# Check Java compatibility
+java -version
 ```
+
+**Expected output:**
+```
+Gradle 7.4.2
+
+Build time:   2022-03-31 15:25:29 UTC
+Revision:     540473b8118064efcc264694cbcaa4b677f61041
+
+Kotlin:       1.5.31
+Groovy:       3.0.9
+Ant:          Apache Ant(TM) version 1.10.11 compiled on July 10 2021
+JVM:          17.0.2 (Eclipse Adoptium 17.0.2+8)
+OS:           Linux 5.4.0-104-generic amd64
+```
+
+#### 8.3 Verification and Testing
+
+**Test your chosen approach:**
+
+**For Gradle Wrapper (Option A):**
+```bash
+# In your project directory
+./gradlew --version
+./gradlew tasks
+```
+
+**For Global Gradle (Option B):**
+```bash
+# Test global installation
+gradle --version
+gradle tasks
+```
+
+#### 8.4 Update Your Pipeline Based on Choice
+
+**If using Gradle Wrapper (Option A):**
+Your Jenkinsfile should use `./gradlew` (which it already does):
+```groovy
+sh './gradlew buildInfo'
+sh './gradlew compileJava'
+sh './gradlew test'
+sh './gradlew build'
+sh './gradlew run'
+```
+
+**If using Global Gradle (Option B):**
+Update your Jenkinsfile to use `gradle`:
+```groovy
+sh 'gradle buildInfo'
+sh 'gradle compileJava'
+sh 'gradle test'
+sh 'gradle build'
+sh 'gradle run'
+```
+
+#### 8.5 Troubleshooting Gradle Setup
+
+**Common Issue 1**: Permission denied on gradlew
+```bash
+# Solution: Make gradlew executable
+chmod +x gradlew
+```
+
+**Common Issue 2**: Gradle wrapper not found
+```bash
+# Check if wrapper files exist
+ls -la gradle/wrapper/
+ls -la gradlew
+
+# If missing, re-create wrapper or use global installation
+```
+
+**Common Issue 3**: Java version mismatch
+```bash
+# Check Java version Jenkins is using
+which java
+java -version
+
+# Ensure Jenkins uses Java 17
+sudo systemctl edit jenkins
+# Add: Environment="JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64"
+```
+
+**Recommendation for This Lab**: Start with **Option A (Gradle Wrapper)** as it's more reliable and doesn't require server-level changes.
 
 ### Step 9: Run Your First Pipeline
 
@@ -713,17 +857,104 @@ sudo systemctl edit jenkins
 Environment="JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64"
 ```
 
-#### Issue 3: Git Checkout Fails
+#### Issue 3: Git Checkout Fails - Branch Name Typo
+**Error**: 
+```
+fatal: couldn't find remote ref refs/heads/maiin
+GitException: Command "git fetch --tags --force --progress --prune -- origin +refs/heads/maiin:refs/remotes/origin/maiin" returned status code 128
+```
+
+**Root Cause**: Typo in branch name configuration (e.g., `maiin` instead of `main`)
+
+**Solution**: 
+1. Go to your Jenkins job configuration
+2. Scroll down to "Pipeline" section
+3. Check "Branch Specifier" field
+4. Correct the branch name from `*/maiin` to `*/main`
+5. Click "Save"
+
+**Step-by-step fix:**
+- Jenkins Dashboard → Your Job → Configure
+- Under "Pipeline" section, find "Branch Specifier"
+- Change `*/maiin` to `*/main`
+- Save and rebuild
+
+#### Issue 4: Git Checkout Fails - General
 **Error**: `Couldn't find any revision to build`
 
 **Solution**: Check repository URL and branch name in job configuration.
 
-#### Issue 4: Gradle Not Found
+#### Issue 5: Gradle Wrapper Not Found
+**Error**: 
+```
+./gradlew buildInfo
+./gradlew: not found
+script returned exit code 127
+```
+
+**Root Cause**: The Gradle wrapper (`gradlew` file) is missing from your repository.
+
+**Solution Options:**
+
+**Option A: Add Gradle Wrapper to Repository (Recommended)**
+```bash
+# On your local machine, in project directory
+# If you have Gradle installed:
+gradle wrapper --gradle-version 8.3
+
+# Or create manually (if no Gradle installed):
+mkdir -p gradle/wrapper
+
+# Create gradle/wrapper/gradle-wrapper.properties
+cat > gradle/wrapper/gradle-wrapper.properties << 'EOF'
+distributionBase=GRADLE_USER_HOME
+distributionPath=wrapper/dists
+distributionUrl=https\://services.gradle.org/distributions/gradle-8.3-bin.zip
+zipStoreBase=GRADLE_USER_HOME
+zipStorePath=wrapper/dists
+EOF
+
+# Create gradlew script
+cat > gradlew << 'EOF'
+#!/bin/sh
+exec java -jar "$(dirname "$0")/gradle/wrapper/gradle-wrapper.jar" "$@"
+EOF
+
+# Make executable
+chmod +x gradlew
+
+# Download gradle-wrapper.jar
+curl -o gradle/wrapper/gradle-wrapper.jar https://github.com/gradle/gradle/raw/v8.3.0/gradle/wrapper/gradle-wrapper.jar
+
+# Commit and push
+git add gradle/ gradlew
+git commit -m "Add Gradle wrapper"
+git push origin main
+```
+
+**Option B: Use Global Gradle Installation**
+Install Gradle on Jenkins server and update Jenkinsfile:
+```bash
+# On Jenkins server
+sudo apt update
+sudo apt install gradle -y
+```
+
+Then update your Jenkinsfile to use `gradle` instead of `./gradlew`:
+```groovy
+sh 'gradle buildInfo'
+sh 'gradle compileJava'
+sh 'gradle test'
+sh 'gradle build'
+sh 'gradle run'
+```
+
+#### Issue 6: Gradle Command Not Found (General)
 **Error**: `gradle: command not found`
 
 **Solution**: Install Gradle wrapper or global Gradle installation.
 
-#### Issue 5: Build Fails with Test Errors
+#### Issue 7: Build Fails with Test Errors
 **Error**: Tests failing in pipeline but work locally
 
 **Solution**: Check test dependencies in `build.gradle`:
