@@ -8,6 +8,30 @@ This guide will walk you through creating your first Jenkins freestyle build job
 - Git installed on the system
 - VS Code installed
 - GitHub account
+- **Maven installed** (we'll configure this in Jenkins)
+
+## Pre-Flight Checklist ✈️
+Before starting, verify your system has the required tools:
+
+```bash
+# Check Java version (should be 17)
+java -version
+
+# Check if Jenkins is running
+sudo systemctl status jenkins
+
+# Check Git installation
+git --version
+
+# Check if Maven is available (optional - we can install via Jenkins)
+mvn -version  # This might show "command not found" - that's okay!
+```
+
+**Expected Output:**
+- Java: `openjdk version "17.0.x"`
+- Jenkins: `Active: active (running)`
+- Git: `git version 2.x.x`
+- Maven: Either version info OR "command not found" (we'll fix this!)
 
 ## Table of Contents
 1. [Create GitHub Repository](#1-create-github-repository)
@@ -567,7 +591,64 @@ echo "✅ Build completed successfully!"
 5. Select **"Publish JUnit test result report"**
 6. **Test report XMLs**: Enter `target/surefire-reports/*.xml`
 
-### Step 4.9: Save Configuration
+### Step 4.9: Configure Maven Tool (CRITICAL STEP!)
+**⚠️ IMPORTANT**: Before saving, you must configure Maven in Jenkins to avoid the "mvn: command not found" error:
+
+1. Open a new browser tab and go to **"Manage Jenkins"** → **"Global Tool Configuration"**
+2. Scroll down to **"Maven"** section
+3. Click **"Add Maven"**
+4. Configure:
+   - **Name**: `Maven3`
+   - **Install automatically**: ✅ **CHECK THIS BOX**
+   - **Version**: Select `Maven 3.9.6` (or latest available)
+5. Click **"Save"**
+6. Go back to your job configuration tab
+7. Update your build script to use the Jenkins-installed Maven:
+
+Replace your existing build script with:
+```bash
+#!/bin/bash
+set -e  # Exit on any error
+
+echo "🏗️ Jenkins Build Started"
+echo "📅 Build Date: $(date)"
+echo "🏷️ Build Number: $BUILD_NUMBER"
+echo "📁 Workspace: $WORKSPACE"
+echo "☕ Java Version:"
+java -version
+
+echo "📋 Environment Info:"
+echo "User: $(whoami)"
+echo "Working Directory: $(pwd)"
+echo "Available Memory: $(free -h | grep Mem)"
+
+# Use Maven from Jenkins tool installation
+export PATH=$M2_HOME/bin:$PATH
+echo "🔍 Checking Maven installation:"
+mvn -version
+
+echo "🧹 Cleaning workspace..."
+mvn clean
+
+echo "🔧 Compiling source code..."
+mvn compile
+
+echo "🧪 Running unit tests..."
+mvn test
+
+echo "📦 Packaging application..."
+mvn package -DskipTests
+
+echo "📄 Build artifacts:"
+ls -la target/
+
+echo "🚀 Testing the JAR file..."
+java -jar target/my-first-jenkins-java-project-1.0-SNAPSHOT.jar
+
+echo "✅ Build completed successfully!"
+```
+
+### Step 4.10: Save Configuration
 1. Click **"Save"** at the bottom of the page
 2. You'll be redirected to the project dashboard
 
@@ -635,18 +716,86 @@ git push origin main
 
 ## 6. Troubleshooting Common Issues
 
-### Issue 1: "Maven not found" Error
-**Problem**: Jenkins can't find Maven installation
+### Issue 1: "mvn: command not found" Error ⚠️ **MOST COMMON**
+**Problem**: Maven is not installed on your Jenkins server (exactly your error!)
 
-**Solution**:
+**Quick Solution - Method 1 (Recommended): Install Maven via Jenkins**
 1. Go to **"Manage Jenkins"** → **"Global Tool Configuration"**
 2. Scroll to **"Maven"** section
 3. Click **"Add Maven"**
-4. Name: `Maven3`
-5. Check **"Install automatically"**
-6. Select latest Maven version
-7. Save configuration
-8. Update your build script to use: `$MAVEN_HOME/bin/mvn` instead of `mvn`
+4. Configure as follows:
+   - **Name**: `Maven3`
+   - **Install automatically**: ✅ Check this box
+   - **Version**: Select `Maven 3.9.6` (latest stable version)
+5. Click **"Save"**
+6. Update your Jenkins build script to use Maven correctly:
+
+```bash
+#!/bin/bash
+set -e  # Exit on any error
+
+echo "🏗️ Jenkins Build Started"
+echo "📅 Build Date: $(date)"
+echo "🏷️ Build Number: $BUILD_NUMBER"
+echo "📁 Workspace: $WORKSPACE"
+echo "☕ Java Version:"
+java -version
+
+echo "📋 Environment Info:"
+echo "User: $(whoami)"
+echo "Working Directory: $(pwd)"
+echo "Available Memory: $(free -h | grep Mem)"
+
+# Use Maven from Jenkins tool installation
+echo "🔍 Checking Maven installation:"
+$M2_HOME/bin/mvn -version
+
+echo "🧹 Cleaning workspace..."
+$M2_HOME/bin/mvn clean
+
+echo "🔧 Compiling source code..."
+$M2_HOME/bin/mvn compile
+
+echo "🧪 Running unit tests..."
+$M2_HOME/bin/mvn test
+
+echo "📦 Packaging application..."
+$M2_HOME/bin/mvn package -DskipTests
+
+echo "📄 Build artifacts:"
+ls -la target/
+
+echo "🚀 Testing the JAR file..."
+java -jar target/my-first-jenkins-java-project-1.0-SNAPSHOT.jar
+
+echo "✅ Build completed successfully!"
+```
+
+**Alternative Solution - Method 2: Install Maven on Ubuntu System**
+If you prefer to install Maven system-wide:
+
+```bash
+# SSH into your Jenkins server and run:
+sudo apt update
+sudo apt install maven -y
+
+# Verify installation
+mvn -version
+```
+
+Then restart Jenkins:
+```bash
+sudo systemctl restart jenkins
+```
+
+**Alternative Solution - Method 3: Use Jenkins Build Tools**
+Update your job configuration:
+1. Go to your job → **"Configure"**
+2. In **"Build Environment"** section
+3. Check **"Provide Node & npm bin/ folder to PATH"** (if available)
+4. In **"Build Steps"** → **"Add build step"** → **"Invoke top-level Maven targets"**
+5. **Maven Version**: Select `Maven3` (the one you configured)
+6. **Goals**: `clean compile test package`
 
 ### Issue 2: "Java version mismatch" Error
 **Problem**: Wrong Java version being used
