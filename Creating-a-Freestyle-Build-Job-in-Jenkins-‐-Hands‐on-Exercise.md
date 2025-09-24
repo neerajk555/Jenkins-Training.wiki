@@ -1,3 +1,5 @@
+# Jenkins Freestyle Build Job with Java - Complete Guide
+
 This guide will walk you through creating your first Jenkins freestyle build job with a Java project on Ubuntu with JDK 17 installed.
 
 ## Prerequisites
@@ -340,39 +342,157 @@ Expected output:
 
 ## 3. Set up Git and Connect to GitHub
 
-### Step 3.1: Initialize Git Repository
+Since we created a GitHub repository with initial files (README.md, .gitignore, LICENSE), we need to clone it first and then add our project files. Here's the correct approach:
+
+### Step 3.1: Clone the GitHub Repository
 ```bash
+# Navigate to your home directory (or where you want to store projects)
+cd ~
+
+# Clone the repository you created on GitHub
+git clone https://github.com/yourusername/my-first-jenkins-java-project.git
+
+# Navigate into the cloned repository
+cd my-first-jenkins-java-project
+
+# List files to see what GitHub created
+ls -la
+```
+
+You should see:
+- `README.md` (if you chose to create it)
+- `.gitignore` (Java template)
+- `LICENSE` (if you chose MIT license)
+- `.git/` (hidden Git directory)
+
+### Step 3.2: Configure Git (One-time Setup)
+```bash
+# Configure git with your details (replace with your actual information)
+git config user.name "Your Full Name"
+git config user.email "your.email@example.com"
+
+# Optional: Configure global settings (applies to all repositories)
+git config --global user.name "Your Full Name"
+git config --global user.email "your.email@example.com"
+```
+
+### Step 3.3: Add Your Project Files
+Now copy or create your project files in this directory:
+
+```bash
+# Create Maven directory structure
+mkdir -p src/main/java/com/example/app
+mkdir -p src/test/java/com/example/app
+mkdir -p src/main/resources
+
+# Open VS Code in the current directory to create the files
+code .
+```
+
+**Important**: Create all the files mentioned in Section 2 (pom.xml, App.java, AppTest.java, build.sh) inside this cloned repository directory.
+
+### Step 3.4: Add and Commit Your Project Files
+```bash
+# Check the status of your files
+git status
+
+# Add all new files to staging area
+git add .
+
+# Check what will be committed
+git status
+
+# Make your commit
+git commit -m "Add Java project with Maven configuration
+
+- Added pom.xml with Java 17 and JUnit 5 dependencies
+- Created App.java with main application logic
+- Added AppTest.java with comprehensive unit tests
+- Included build.sh script for automated builds
+- Set up Maven standard directory structure"
+```
+
+### Step 3.5: Push Changes to GitHub
+```bash
+# Push your changes to the remote repository
+git push origin main
+
+# If your default branch is 'master' instead of 'main', use:
+# git push origin master
+```
+
+### Step 3.6: Verify Repository Upload
+1. Go to your GitHub repository in the browser: `https://github.com/yourusername/my-first-jenkins-java-project`
+2. Refresh the page
+3. You should see all your project files:
+   - `src/` directory with Java files
+   - `pom.xml`
+   - `build.sh`
+   - `README.md` (original)
+   - `.gitignore` (original)
+   - `LICENSE` (if created)
+
+### Step 3.7: Understanding Git Workflow
+Here are the essential Git commands you'll use regularly:
+
+```bash
+# Check repository status
+git status
+
+# See what changes were made
+git diff
+
+# Add specific files to staging
+git add filename.java
+
+# Add all changed files to staging
+git add .
+
+# Commit staged changes
+git commit -m "Your descriptive commit message"
+
+# Push commits to GitHub
+git push origin main
+
+# Pull latest changes from GitHub (important for collaboration)
+git pull origin main
+
+# See commit history
+git log --oneline
+
+# Check which branch you're on
+git branch
+```
+
+### Step 3.8: Alternative Method (If Repository is Empty)
+If you created an empty repository without README/license files, you can use this simpler approach:
+
+```bash
+# Create project directory
+mkdir ~/my-first-jenkins-java-project
+cd ~/my-first-jenkins-java-project
+
 # Initialize git repository
 git init
 
-# Configure git (replace with your details)
+# Configure git
 git config user.name "Your Name"
 git config user.email "your.email@example.com"
-```
 
-### Step 3.2: Add Files and Make Initial Commit
-```bash
-# Add all files to staging
+# Create your project files (pom.xml, App.java, etc.)
+# ... add all project files here ...
+
+# Add files and commit
 git add .
+git commit -m "Initial commit: Java project setup"
 
-# Make initial commit
-git commit -m "Initial commit: Basic Java project with Maven setup"
-```
-
-### Step 3.3: Connect to GitHub Repository
-```bash
-# Add GitHub repository as remote origin
+# Connect to GitHub
 git remote add origin https://github.com/yourusername/my-first-jenkins-java-project.git
 
-# Push to GitHub (replace 'main' with 'master' if your default branch is master)
+# Set main branch and push
 git branch -M main
 git push -u origin main
 ```
-
-### Step 3.4: Verify Repository
-1. Go to your GitHub repository in the browser
-2. Refresh the page
-3. You should see all your files uploaded
 
 ---
 
