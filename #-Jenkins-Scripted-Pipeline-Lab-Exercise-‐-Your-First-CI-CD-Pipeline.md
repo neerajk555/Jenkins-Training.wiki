@@ -1,1400 +1,857 @@
-# Jenkins Scripted Pipeline Lab Exercise - Your First CI/CD Pipeline
+# Jenkins Scripted Pipeline Lab Exercise - Your First Pipeline with GitHub
 
 ## Table of Contents
-1. [Introduction to Jenkins Scripted Pipeline](#introduction)
+1. [Introduction to Jenkins Scripted Pipelines](#introduction)
 2. [Prerequisites](#prerequisites)
-3. [Project Overview](#project-overview)
-4. [Step-by-Step Lab Exercise](#lab-exercise)
-5. [Understanding Scripted Pipeline](#understanding-scripted-pipeline)
+3. [Project Structure](#project-structure)
+4. [Step-by-Step Lab Exercise](#step-by-step-lab)
+5. [Understanding the Pipeline Script](#understanding-pipeline)
 6. [Troubleshooting](#troubleshooting)
 
----
+## Introduction to Jenkins Scripted Pipelines {#introduction}
 
-## Introduction to Jenkins Scripted Pipeline {#introduction}
+### What is a Jenkins Scripted Pipeline?
 
-### What is Jenkins Scripted Pipeline?
+A **Jenkins Scripted Pipeline** is a domain-specific language (DSL) built on top of Groovy that allows you to define your entire build process as code. Unlike traditional Jenkins jobs configured through the UI, pipelines are:
 
-Jenkins Scripted Pipeline is a powerful feature that allows you to define your entire CI/CD process as code using Groovy scripting language. Unlike freestyle jobs, scripted pipelines offer:
+- **Version Controlled**: Your build logic lives in your repository
+- **Repeatable**: Same pipeline can be used across environments
+- **Maintainable**: Changes are tracked and can be rolled back
+- **Flexible**: Full programming capabilities with Groovy
 
-- **Infrastructure as Code**: Your pipeline configuration is stored in version control
-- **Flexibility**: Full programmatic control with conditions, loops, and functions
-- **Reusability**: Share pipeline code across multiple projects  
-- **Version Control**: Track changes to your pipeline just like application code
+### Scripted vs Declarative Pipelines
 
-### Key Components:
-- **Jenkinsfile**: Contains the pipeline script (written in Groovy)
-- **Stages**: Logical groupings of steps (Checkout, Compile, Test, Build, Deploy)
-- **Steps**: Individual tasks within stages (sh commands, echo statements)
-- **Agents**: Where the pipeline runs (Jenkins master or slave nodes)
+- **Scripted Pipeline**: Uses Groovy syntax with `node` blocks, more flexible but requires more Groovy knowledge
+- **Declarative Pipeline**: Uses a more structured approach with `pipeline` blocks, easier for beginners
 
-### Why Use Scripted Pipeline?
-- **Complete Control**: Full Groovy programming capabilities
-- **Complex Logic**: Conditionals, loops, and functions
-- **Dynamic Behavior**: Runtime decisions based on environment
-- **Error Handling**: Try-catch blocks for robust pipelines
+This lab focuses on **Scripted Pipelines** to give you foundational understanding.
 
----
+### Key Concepts:
+- **Pipeline**: The entire build process defined as code
+- **Node**: A Jenkins agent (machine) where work is executed
+- **Stage**: A distinct phase of the pipeline (build, test, deploy)
+- **Step**: Individual tasks within a stage
 
 ## Prerequisites {#prerequisites}
 
 Before starting this lab, ensure you have:
 
-✅ **Ubuntu System** (18.04 or later recommended)  
-✅ **Java 17 installed** (OpenJDK or Oracle JDK)  
-✅ **Git installed**  
-✅ **GitHub account with personal access token**  
-✅ **Basic command line knowledge**  
-✅ **Text editor** (nano, vim, or VS Code)
+✅ **System Requirements:**
+- Ubuntu Linux (any recent version)
+- Java 17 installed and configured
+- Internet connection for downloading dependencies
 
-### Verify Your Setup:
+✅ **Accounts:**
+- GitHub account
+- Basic familiarity with Git commands
 
-```bash
-# Check Java version (must be 17.x.x)
-java -version
+✅ **Tools to Install:**
+- Jenkins
+- Git
+- Maven
 
-# Check Git version
-git --version
+## Project Structure {#project-structure}
 
-# Check curl availability
-curl --version
+Our sample Java Maven project will have this structure:
 
-# Verify you can access GitHub
-ssh -T git@github.com
 ```
-
-Expected Java output: `openjdk version "17.x.x"`
-
----
-
-## Project Overview {#project-overview}
-
-We'll build a complete CI/CD pipeline for a simple Java application that:
-
-### Application Architecture:
-```
-jenkins-pipeline-lab/
-├── Jenkinsfile                 # Jenkins pipeline definition
-├── README.md                   # Project documentation  
+my-first-jenkins-pipeline/
+│
 ├── src/
-│   └── HelloWorld.java        # Main Java application
-├── test/  
-│   └── HelloWorldTest.java    # JUnit test cases
-├── build.gradle               # Gradle build configuration
-├── gradle/                     # Gradle wrapper files
-│   └── wrapper/
-│       ├── gradle-wrapper.jar
-│       └── gradle-wrapper.properties
-├── gradlew                     # Gradle wrapper script (Linux/Mac)
-└── gradlew.bat                # Gradle wrapper script (Windows)
+│   └── main/
+│       └── java/
+│           └── com/
+│               └── example/
+│                   └── App.java
+│
+├── src/
+│   └── test/
+│       └── java/
+│           └── com/
+│               └── example/
+│                   └── AppTest.java
+│
+├── pom.xml
+├── Jenkinsfile
+└── README.md
 ```
 
-### Pipeline Stages:
-1. **Checkout**: Get source code from GitHub
-2. **Environment**: Display build environment information  
-3. **Compile**: Compile Java source code
-4. **Test**: Run unit tests with JUnit
-5. **Build**: Create application JAR file
-6. **Run**: Execute the application
-7. **Archive**: Save build artifacts
+**File Purposes:**
+- `App.java`: Main application class
+- `AppTest.java`: Unit test class
+- `pom.xml`: Maven project configuration
+- `Jenkinsfile`: Jenkins pipeline script
+- `README.md`: Project documentation
 
-### Build Tool Strategy:
-We'll use **Gradle Wrapper** - a self-contained build system that:
-- ✅ Downloads correct Gradle version automatically
-- ✅ Works without installing Gradle on Jenkins server
-- ✅ Ensures consistent builds across all environments
-- ✅ Industry standard best practice
+## Step-by-Step Lab Exercise {#step-by-step-lab}
 
----
-
-## Step-by-Step Lab Exercise {#lab-exercise}
-
-### Step 1: Install and Configure Jenkins on Ubuntu
+### Step 1: Install Required Software
 
 #### 1.1 Update System Packages
 ```bash
 sudo apt update && sudo apt upgrade -y
 ```
-**Why**: Ensures system security and compatibility with latest packages.
+**Explanation**: Updates package lists and upgrades existing packages to ensure you have the latest versions.
 
-#### 1.2 Install Jenkins
+#### 1.2 Verify Java 17 Installation
 ```bash
-# Add Jenkins repository key for package verification
-curl -fsSL https://pkg.jenkins.io/debian-stable/jenkins.io-2023.key | sudo tee \
-  /usr/share/keyrings/jenkins-keyring.asc > /dev/null
+java -version
+javac -version
+```
+**Expected Output**: Should show Java version 17.x.x
+**Explanation**: Confirms Java 17 is properly installed and accessible.
 
-# Add Jenkins repository to package sources
-echo "deb [signed-by=/usr/share/keyrings/jenkins-keyring.asc] \
-  https://pkg.jenkins.io/debian-stable binary/" | sudo tee \
-  /etc/apt/sources.list.d/jenkins.list > /dev/null
+#### 1.3 Install Git (if not already installed)
+```bash
+sudo apt install git -y
+```
+**Explanation**: Git is required for version control and Jenkins to fetch code from GitHub.
 
-# Install Jenkins
+#### 1.4 Install Maven
+```bash
+sudo apt install maven -y
+```
+**Verification**:
+```bash
+mvn -version
+```
+**Expected Output**: Should show Maven version and Java version
+**Explanation**: Maven handles project dependencies, compilation, and testing for Java projects.
+
+### Step 2: Install Jenkins
+
+#### 2.1 Add Jenkins Repository Key
+```bash
+curl -fsSL https://pkg.jenkins.io/debian/jenkins.io.key | sudo tee /usr/share/keyrings/jenkins-keyring.asc > /dev/null
+```
+**Explanation**: Downloads and adds the Jenkins repository signing key for package verification.
+
+#### 2.2 Add Jenkins Repository
+```bash
+echo deb [signed-by=/usr/share/keyrings/jenkins-keyring.asc] https://pkg.jenkins.io/debian binary/ | sudo tee /etc/apt/sources.list.d/jenkins.list > /dev/null
+```
+**Explanation**: Adds the Jenkins package repository to your system's package sources.
+
+#### 2.3 Install Jenkins
+```bash
 sudo apt update
 sudo apt install jenkins -y
 ```
-**Why**: Installs Jenkins from official repository with GPG verification for security.
+**Explanation**: Downloads and installs Jenkins from the official repository.
 
-#### 1.3 Start Jenkins Service
+#### 2.4 Start Jenkins Service
 ```bash
-# Start Jenkins and enable auto-start on boot
 sudo systemctl start jenkins
 sudo systemctl enable jenkins
+```
+**Explanation**: 
+- `start jenkins`: Starts the Jenkins service
+- `enable jenkins`: Configures Jenkins to start automatically on system boot
 
-# Verify Jenkins is running
+#### 2.5 Check Jenkins Status
+```bash
 sudo systemctl status jenkins
 ```
-**Expected Output**: `Active: active (running)`
+**Expected Output**: Should show "active (running)" status
+**Explanation**: Confirms Jenkins is running properly.
 
-#### 1.4 Configure Firewall
-```bash
-# Allow Jenkins port 8080
-sudo ufw allow 8080
-sudo ufw status
-```
-**Why**: Opens port 8080 for Jenkins web interface access.
+### Step 3: Initial Jenkins Setup
 
-### Step 2: Complete Jenkins Initial Setup
-
-#### 2.1 Access Jenkins Web Interface
-Open browser and navigate to:
+#### 3.1 Access Jenkins Web Interface
+Open your web browser and navigate to:
 ```
 http://localhost:8080
 ```
-**For remote access**: `http://YOUR_SERVER_IP:8080`
+**Explanation**: Jenkins runs on port 8080 by default. This opens the Jenkins web interface.
 
-#### 2.2 Unlock Jenkins
+#### 3.2 Get Initial Admin Password
 ```bash
-# Get the unlock password
 sudo cat /var/lib/jenkins/secrets/initialAdminPassword
 ```
-**Action**: Copy this password and paste it in the web interface.
+**Explanation**: Jenkins generates a random password during installation for security. Copy this password.
 
-#### 2.3 Install Plugins
-- Select **"Install suggested plugins"**
-- Wait for installation (5-10 minutes)
+#### 3.3 Complete Jenkins Setup Wizard
+1. **Paste the admin password** from Step 3.2
+2. **Select "Install suggested plugins"**
+   - **Explanation**: This installs commonly used plugins including Git, Pipeline, and Maven integration
+3. **Create your admin user**
+   - Fill in username, password, full name, and email
+   - **Explanation**: Creates your Jenkins administrator account
+4. **Configure Jenkins URL** (usually keep default: http://localhost:8080)
+5. **Click "Start using Jenkins"**
 
-**Plugins Included**: Git, Pipeline, Build tools, Security plugins
+### Step 4: Create GitHub Repository
 
-#### 2.4 Create First Admin User
-**Required Information**:
-- Username: `admin` 
-- Password: `Jenkins123!` (use your secure password)
-- Full name: `Jenkins Administrator`
-- Email: `admin@yourcompany.com`
+#### 4.1 Create New Repository on GitHub
+1. Go to [GitHub.com](https://github.com)
+2. Click **"New repository"**
+3. **Repository name**: `my-first-jenkins-pipeline`
+4. **Description**: `Learning Jenkins Scripted Pipeline with Maven`
+5. **Visibility**: Public (for easier access)
+6. **Initialize**: Check "Add a README file"
+7. Click **"Create repository"**
 
-#### 2.5 Configure Jenkins URL
-Accept default: `http://localhost:8080`
+**Explanation**: This creates a remote repository where your code and Jenkins pipeline will be stored.
 
-### Step 3: Install Additional Plugins
-
-#### 3.1 Navigate to Plugin Manager
-**Path**: Dashboard → Manage Jenkins → Manage Plugins → Available
-
-#### 3.2 Search and Install These Plugins
-**Required Plugins**:
-- ✅ **Pipeline** (if not already installed)
-- ✅ **Git** (if not already installed)  
-- ✅ **GitHub Integration**
-- ✅ **JUnit**
-- ✅ **Workspace Cleanup**
-
-**Installation**: Check each plugin → Install without restart
-
-**Why**: These plugins provide pipeline functionality, Git integration, and test reporting.
-
-### Step 4: Create GitHub Repository and Project Structure
-
-#### 4.1 Create New GitHub Repository
-1. **Go to**: [GitHub.com](https://github.com) → Sign in
-2. **Click**: "New repository" (green button)
-3. **Repository name**: `jenkins-pipeline-lab`
-4. **Description**: `My first Jenkins scripted pipeline with Java`
-5. **Visibility**: Public ✅
-6. **Initialize**: ✅ Add a README file
-7. **Click**: "Create repository"
-
-#### 4.2 Clone Repository to Your Local Machine
+#### 4.2 Clone Repository Locally
 ```bash
-# Navigate to home directory
-cd ~
-
-# Clone your repository (replace YOUR_USERNAME)
-git clone https://github.com/YOUR_USERNAME/jenkins-pipeline-lab.git
-
-# Enter project directory
-cd jenkins-pipeline-lab
-
-# Verify files
-ls -la
+cd ~/
+git clone https://github.com/YOUR_USERNAME/my-first-jenkins-pipeline.git
+cd my-first-jenkins-pipeline
 ```
-**Expected Output**: Should show `.git/` and `README.md`
+**Replace `YOUR_USERNAME`** with your actual GitHub username
+**Explanation**: Downloads the repository to your local machine for development.
 
-**⚠️ Important**: Replace `YOUR_USERNAME` with your actual GitHub username!
+### Step 5: Create Maven Project Structure
 
-### Step 5: Create Complete Project Structure
-
-#### 5.1 Create Directories and Initialize Gradle Wrapper
+#### 5.1 Create Directory Structure
 ```bash
-# Create project directories
-mkdir -p src test gradle/wrapper
-
-# Create Gradle wrapper files first (this ensures build works)
-# Create gradle-wrapper.properties
-cat > gradle/wrapper/gradle-wrapper.properties << 'EOF'
-distributionBase=GRADLE_USER_HOME
-distributionPath=wrapper/dists  
-distributionUrl=https\://services.gradle.org/distributions/gradle-8.3-bin.zip
-zipStoreBase=GRADLE_USER_HOME
-zipStorePath=wrapper/dists
-EOF
-
-# Create gradlew script (Linux/Mac)
-cat > gradlew << 'EOF'
-#!/bin/sh
-exec java -jar "$(dirname "$0")/gradle/wrapper/gradle-wrapper.jar" "$@"
-EOF
-
-# Create gradlew.bat script (Windows)  
-cat > gradlew.bat << 'EOF'
-@echo off
-java -jar "%~dp0gradle\wrapper\gradle-wrapper.jar" %*
-EOF
-
-# Make gradlew executable
-chmod +x gradlew
-
-# Download gradle-wrapper.jar
-curl -o gradle/wrapper/gradle-wrapper.jar \
-  https://github.com/gradle/gradle/raw/v8.3.0/gradle/wrapper/gradle-wrapper.jar
+mkdir -p src/main/java/com/example
+mkdir -p src/test/java/com/example
 ```
-**Why**: Creates Gradle wrapper first to ensure build system is available.
+**Explanation**: 
+- `-p`: Creates parent directories as needed
+- This follows Maven's standard directory layout
 
-#### 5.2 Create Main Java Application
+#### 5.2 Create Main Application Class
+Create `src/main/java/com/example/App.java`:
 ```bash
-# Create HelloWorld.java
-cat > src/HelloWorld.java << 'EOF'
-public class HelloWorld {
+cat > src/main/java/com/example/App.java << 'EOF'
+package com.example;
+
+/**
+ * Simple Java application for Jenkins Pipeline demo
+ */
+public class App {
+    
     public static void main(String[] args) {
-        System.out.println("🚀 Hello, Jenkins! This is my first scripted pipeline.");
-        System.out.println("📅 Pipeline executed on: " + java.time.LocalDateTime.now());
-        System.out.println("☕ Java Version: " + System.getProperty("java.version"));
-        System.out.println("✅ Application completed successfully!");
+        App app = new App();
+        String message = app.getGreeting();
+        System.out.println(message);
     }
     
-    public String getMessage() {
-        return "Hello, Jenkins!";
+    /**
+     * Returns a greeting message
+     * @return greeting string
+     */
+    public String getGreeting() {
+        return "Hello World from Jenkins Pipeline!";
     }
     
-    public String getVersion() {
-        return "1.0.0";
+    /**
+     * Adds two numbers
+     * @param a first number
+     * @param b second number
+     * @return sum of a and b
+     */
+    public int add(int a, int b) {
+        return a + b;
     }
 }
 EOF
 ```
-**Purpose**: Simple Java application with main method and testable methods.
 
-#### 5.3 Create JUnit Test Class
+**Explanation of the Code:**
+- **Package declaration**: Groups related classes
+- **main method**: Entry point of the application
+- **getGreeting()**: Simple method that returns a message
+- **add()**: Method for demonstration and testing purposes
+
+#### 5.3 Create Test Class
+Create `src/test/java/com/example/AppTest.java`:
 ```bash
-# Create HelloWorldTest.java
-cat > test/HelloWorldTest.java << 'EOF'
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.DisplayName;
-import static org.junit.jupiter.api.Assertions.*;
+cat > src/test/java/com/example/AppTest.java << 'EOF'
+package com.example;
 
-public class HelloWorldTest {
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+/**
+ * Unit tests for the App class
+ */
+public class AppTest {
     
     @Test
-    @DisplayName("Test getMessage returns correct message")
-    public void testGetMessage() {
-        HelloWorld app = new HelloWorld();
-        String expected = "Hello, Jenkins!";
-        String actual = app.getMessage();
-        assertEquals(expected, actual, "Message should match expected value");
+    public void testGetGreeting() {
+        App app = new App();
+        String result = app.getGreeting();
+        assertEquals("Hello World from Jenkins Pipeline!", result);
     }
     
     @Test
-    @DisplayName("Test getMessage is not null")
-    public void testMessageNotNull() {
-        HelloWorld app = new HelloWorld();
-        assertNotNull(app.getMessage(), "Message should not be null");
+    public void testAdd() {
+        App app = new App();
+        int result = app.add(5, 3);
+        assertEquals(8, result);
     }
     
     @Test
-    @DisplayName("Test getVersion returns valid version")
-    public void testGetVersion() {
-        HelloWorld app = new HelloWorld();
-        String version = app.getVersion();
-        assertNotNull(version, "Version should not be null");
-        assertTrue(version.matches("\\d+\\.\\d+\\.\\d+"), "Version should follow semantic versioning");
+    public void testAddWithZero() {
+        App app = new App();
+        int result = app.add(0, 5);
+        assertEquals(5, result);
+    }
+    
+    @Test
+    public void testAddNegativeNumbers() {
+        App app = new App();
+        int result = app.add(-2, 3);
+        assertEquals(1, result);
     }
 }
 EOF
 ```
-**Purpose**: Comprehensive unit tests for our Java application.
 
-#### 5.4 Create Gradle Build Configuration
+**Explanation of Tests:**
+- **@Test**: JUnit annotation marking test methods
+- **assertEquals()**: Verifies expected vs actual results
+- **Multiple test cases**: Cover different scenarios (normal, edge cases)
+
+#### 5.4 Create Maven POM File
+Create `pom.xml`:
 ```bash
-# Create build.gradle
-cat > build.gradle << 'EOF'
-plugins {
-    id 'java'
-    id 'application'
-}
-
-repositories {
-    mavenCentral()
-}
-
-dependencies {
-    // JUnit 5 for testing
-    testImplementation 'org.junit.jupiter:junit-jupiter:5.9.2'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-}
-
-application {
-    mainClass = 'HelloWorld'
-}
-
-java {
-    toolchain {
-        languageVersion = JavaLanguageVersion.of(17)
-    }
-}
-
-test {
-    useJUnitPlatform()
-    testLogging {
-        events "passed", "skipped", "failed"
-        exceptionFormat "full"
-    }
-}
-
-// Custom task for pipeline build information
-task buildInfo {
-    doLast {
-        println "=" * 50
-        println "Jenkins Pipeline Lab Build Information"  
-        println "=" * 50
-        println "Java Version: ${System.getProperty('java.version')}"
-        println "Gradle Version: ${gradle.gradleVersion}"
-        println "Project Version: 1.0.0"
-        println "Build Time: ${new Date()}"
-        println "Build User: ${System.getProperty('user.name')}"
-        println "=" * 50
-    }
-}
-
-// Task to verify build environment
-task checkEnvironment {
-    doLast {
-        println "Checking build environment..."
-        println "JAVA_HOME: ${System.getenv('JAVA_HOME') ?: 'Not set'}"
-        println "PATH contains java: ${System.getenv('PATH').contains('java')}"
-        println "Working Directory: ${System.getProperty('user.dir')}"
-    }
-}
+cat > pom.xml << 'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 
+         http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    
+    <modelVersion>4.0.0</modelVersion>
+    
+    <!-- Project Information -->
+    <groupId>com.example</groupId>
+    <artifactId>my-first-jenkins-pipeline</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+    
+    <name>My First Jenkins Pipeline</name>
+    <description>A simple Maven project for Jenkins Pipeline learning</description>
+    
+    <!-- Properties -->
+    <properties>
+        <maven.compiler.source>17</maven.compiler.source>
+        <maven.compiler.target>17</maven.compiler.target>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <junit.version>4.13.2</junit.version>
+    </properties>
+    
+    <!-- Dependencies -->
+    <dependencies>
+        <!-- JUnit for testing -->
+        <dependency>
+            <groupId>junit</groupId>
+            <artifactId>junit</artifactId>
+            <version>${junit.version}</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+    
+    <!-- Build Configuration -->
+    <build>
+        <plugins>
+            <!-- Maven Compiler Plugin -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.11.0</version>
+                <configuration>
+                    <source>17</source>
+                    <target>17</target>
+                </configuration>
+            </plugin>
+            
+            <!-- Maven Surefire Plugin for running tests -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.0.0</version>
+            </plugin>
+            
+            <!-- Maven JAR Plugin -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>3.3.0</version>
+                <configuration>
+                    <archive>
+                        <manifest>
+                            <mainClass>com.example.App</mainClass>
+                        </manifest>
+                    </archive>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>
 EOF
 ```
-**Purpose**: Complete Gradle configuration with Java 17, JUnit 5, and custom tasks.
 
-#### 5.5 Create Jenkins Pipeline Script
+**POM File Explanation:**
+- **groupId**: Unique identifier for your organization/project
+- **artifactId**: Project name
+- **version**: Project version (SNAPSHOT = development version)
+- **properties**: Configuration variables (Java version, encoding)
+- **dependencies**: External libraries (JUnit for testing)
+- **plugins**: Tools for compilation, testing, and packaging
+
+#### 5.5 Test Local Build
 ```bash
-# Create Jenkinsfile (replace YOUR_USERNAME with your GitHub username)
+mvn clean compile test
+```
+**Expected Output**: BUILD SUCCESS
+**Explanation of Maven Commands:**
+- **clean**: Removes previous build artifacts
+- **compile**: Compiles source code
+- **test**: Runs unit tests
+
+### Step 6: Create Jenkins Pipeline Script (Jenkinsfile)
+
+#### 6.1 Create Jenkinsfile
+Create `Jenkinsfile` in the root directory:
+```bash
 cat > Jenkinsfile << 'EOF'
+// Jenkins Scripted Pipeline
+// This is a Groovy script that defines our build process
+
 node {
-    // Pipeline variables
-    def appName = 'Jenkins Pipeline Lab'
-    def appVersion = '1.0.0'
-    def buildNumber = env.BUILD_NUMBER
-    def workspace = env.WORKSPACE
+    // Define variables
+    def mvnHome = tool 'Maven'
+    def gitRepo = 'https://github.com/YOUR_USERNAME/my-first-jenkins-pipeline.git'
     
-    try {
-        // Stage 1: Checkout Source Code
-        stage('🔄 Checkout') {
-            echo "Starting ${appName} v${appVersion} - Build #${buildNumber}"
-            echo "Workspace: ${workspace}"
-            echo "Checking out source code from GitHub..."
-            
-            // Clean workspace for fresh start
-            deleteDir()
-            
-            // Get source code from SCM (GitHub)
-            checkout scm
-            
-            // Verify checkout
-            sh 'ls -la'
-            echo "✅ Source code checkout completed"
+    // Stage 1: Checkout Source Code
+    stage('Checkout') {
+        echo '🔄 Starting checkout process...'
+        echo "📥 Cloning repository: ${gitRepo}"
+        
+        // Clean workspace and checkout code
+        deleteDir()
+        checkout scm
+        
+        echo '✅ Checkout completed successfully'
+    }
+    
+    // Stage 2: Build
+    stage('Build') {
+        echo '🔨 Starting build process...'
+        echo '📦 Compiling Java source code with Maven...'
+        
+        // Set Maven environment and compile
+        withEnv(["MVN_HOME=${mvnHome}"]) {
+            sh 'mvn clean compile'
         }
         
-        // Stage 2: Environment Check
-        stage('🔍 Environment') {
-            echo "Checking build environment..."
+        echo '✅ Build completed successfully'
+    }
+    
+    // Stage 3: Test
+    stage('Test') {
+        echo '🧪 Starting test execution...'
+        echo '🔍 Running unit tests with Maven...'
+        
+        try {
+            // Run tests and generate reports
+            withEnv(["MVN_HOME=${mvnHome}"]) {
+                sh 'mvn test'
+            }
             
-            // Check Java and environment
-            sh '''
-                echo "=== Build Environment Information ==="
-                echo "Java Version: $(java -version 2>&1 | head -n 1)"
-                echo "Current User: $(whoami)"
-                echo "Current Directory: $(pwd)"
-                echo "Available Memory: $(free -h | grep Mem)"
-                echo "Disk Space: $(df -h . | tail -1)"
-                
-                echo ""
-                echo "=== Project Files ==="
-                ls -la
-                
-                echo ""
-                echo "=== Gradle Wrapper Check ==="
-                ls -la gradlew gradle/wrapper/
-            '''
+            // Publish test results
+            publishTestResults testResultsPattern: 'target/surefire-reports/*.xml'
+            echo '✅ All tests passed successfully'
             
-            // Run environment check task
-            sh 'chmod +x gradlew'
-            sh './gradlew checkEnvironment'
-            
-            echo "✅ Environment check completed"
+        } catch (Exception e) {
+            echo '❌ Tests failed!'
+            currentBuild.result = 'UNSTABLE'
+            throw e
+        }
+    }
+    
+    // Stage 4: Package
+    stage('Package') {
+        echo '📦 Starting packaging process...'
+        echo '🏗️ Creating JAR file with Maven...'
+        
+        withEnv(["MVN_HOME=${mvnHome}"]) {
+            sh 'mvn package -DskipTests'
         }
         
-        // Stage 3: Build Information  
-        stage('📋 Build Info') {
-            echo "Gathering detailed build information..."
-            
-            // Run custom build info task
-            sh './gradlew buildInfo'
-            
-            echo "✅ Build information gathered"
-        }
+        // Archive the built artifacts
+        archiveArtifacts artifacts: 'target/*.jar', fingerprint: true
+        echo '✅ Packaging completed successfully'
+    }
+    
+    // Stage 5: Deploy (Simulation)
+    stage('Deploy') {
+        echo '🚀 Starting deployment simulation...'
+        echo '📋 In a real scenario, this would deploy to:'
+        echo '   - Development server'
+        echo '   - Staging environment' 
+        echo '   - Production environment'
         
-        // Stage 4: Compile Source Code
-        stage('🔨 Compile') {
-            echo "Compiling Java source code..."
-            
-            // Compile main source code
-            sh './gradlew compileJava'
-            
-            // Compile test source code  
-            sh './gradlew compileTestJava'
-            
-            echo "✅ Source code compilation completed"
-        }
+        // Simulate deployment
+        sh 'echo "Simulating deployment..." && sleep 2'
         
-        // Stage 5: Run Unit Tests
-        stage('🧪 Test') {
-            echo "Running unit tests with JUnit..."
-            
-            // Execute all tests
-            sh './gradlew test'
-            
-            // Publish test results to Jenkins
-            publishTestResults testResultsPattern: 'build/test-results/test/*.xml'
-            
-            // Display test summary
-            sh '''
-                echo "=== Test Results Summary ==="
-                if [ -f build/test-results/test/TEST-*.xml ]; then
-                    echo "Test results found:"
-                    ls -la build/test-results/test/
-                else
-                    echo "No test results found"
-                fi
-            '''
-            
-            echo "✅ Unit tests completed successfully"
-        }
+        echo '✅ Deployment simulation completed'
+    }
+    
+    // Final notification
+    stage('Notification') {
+        echo '📢 Pipeline completed successfully!'
+        echo "🎉 Build #${env.BUILD_NUMBER} finished"
+        echo "⏰ Total duration: ${currentBuild.durationString}"
         
-        // Stage 6: Build Application
-        stage('📦 Build') {
-            echo "Building complete application..."
-            
-            // Build everything including JAR
-            sh './gradlew build'
-            
-            // Show build outputs
-            sh '''
-                echo "=== Build Outputs ==="
-                find build -name "*.jar" -o -name "*.class" | head -10
-                
-                if [ -d "build/libs" ]; then
-                    echo "JAR files created:"
-                    ls -la build/libs/
-                fi
-            '''
-            
-            echo "✅ Application build completed"
-        }
-        
-        // Stage 7: Run Application
-        stage('🚀 Run') {
-            echo "Executing the Java application..."
-            
-            // Run the main application
-            sh './gradlew run'
-            
-            echo "✅ Application execution completed"
-        }
-        
-        // Stage 8: Archive Build Artifacts  
-        stage('📚 Archive') {
-            echo "Archiving build artifacts..."
-            
-            // Archive JAR files and reports
-            archiveArtifacts artifacts: 'build/libs/*.jar', 
-                            fingerprint: true,
-                            allowEmptyArchive: true
-            
-            // Archive test reports
-            publishHTML([
-                allowMissing: false,
-                alwaysLinkToLastBuild: true,
-                keepAll: true,
-                reportDir: 'build/reports/tests/test',
-                reportFiles: 'index.html',
-                reportName: 'Test Report'
-            ])
-            
-            echo "✅ Artifacts archived successfully"
-        }
-        
-    } catch (Exception e) {
-        // Error handling
-        currentBuild.result = 'FAILURE'
-        echo "❌ Pipeline failed with error: ${e.getMessage()}"
-        
-        // Print stack trace for debugging
-        e.printStackTrace()
-        
-        // Re-throw to mark build as failed
-        throw e
-        
-    } finally {
-        // Cleanup - always executed
-        stage('🧹 Cleanup') {
-            echo "Performing pipeline cleanup..."
-            
-            // Display final pipeline status
-            def status = currentBuild.result ?: 'SUCCESS'
-            def duration = currentBuild.durationString ?: 'Unknown'
-            
-            echo """
-            =================================
-            Pipeline Execution Summary
-            =================================
-            Application: ${appName}
-            Version: ${appVersion} 
-            Build Number: ${buildNumber}
-            Final Status: ${status}
-            Duration: ${duration}
-            Workspace: ${workspace}
-            =================================
-            """
-            
-            // Clean up temporary files (optional)
-            sh 'find . -name "*.tmp" -delete || true'
-            
-            echo "✅ Pipeline cleanup completed"
-        }
+        // In real scenarios, you might send notifications via:
+        // - Email
+        // - Slack
+        // - Teams
+        // - SMS
     }
 }
 EOF
 ```
-**Purpose**: Complete Jenkins scripted pipeline with error handling, comprehensive logging, and artifact management.
 
-#### 5.6 Update Project Documentation
+**Important**: Replace `YOUR_USERNAME` with your actual GitHub username in the `gitRepo` variable.
+
+### Step 7: Commit and Push to GitHub
+
+#### 7.1 Add Files to Git
 ```bash
-# Update README.md with comprehensive project information
-cat > README.md << 'EOF'
-# 🚀 Jenkins Pipeline Lab
-
-A complete Java application demonstrating Jenkins Scripted Pipeline CI/CD automation.
-
-## 📁 Project Structure
-```
-jenkins-pipeline-lab/
-├── Jenkinsfile                 # Jenkins scripted pipeline
-├── README.md                   # This file
-├── src/
-│   └── HelloWorld.java        # Main Java application  
-├── test/
-│   └── HelloWorldTest.java    # JUnit test cases
-├── build.gradle               # Gradle build configuration
-├── gradle/wrapper/             # Gradle wrapper files
-├── gradlew                     # Gradle wrapper (Unix)
-└── gradlew.bat                # Gradle wrapper (Windows)
-```
-
-## 🛠️ Technologies Used
-- **Java 17**: Main programming language
-- **Gradle**: Build automation tool
-- **JUnit 5**: Testing framework
-- **Jenkins**: CI/CD pipeline automation
-- **Git/GitHub**: Version control
-
-## 🏃‍♂️ Running Locally
-
-### Prerequisites
-- Java 17 or higher
-- Git
-
-### Commands
-```bash
-# Clone repository
-git clone https://github.com/YOUR_USERNAME/jenkins-pipeline-lab.git
-cd jenkins-pipeline-lab
-
-# Make gradlew executable (Linux/Mac)
-chmod +x gradlew
-
-# Run application
-./gradlew run
-
-# Run tests
-./gradlew test
-
-# Build JAR file
-./gradlew build
-
-# Check build info
-./gradlew buildInfo
-```
-
-## 🔄 CI/CD Pipeline Stages
-
-1. **Checkout**: Get source code from GitHub
-2. **Environment**: Check build environment 
-3. **Build Info**: Display build information
-4. **Compile**: Compile Java source and test code
-5. **Test**: Run JUnit unit tests
-6. **Build**: Create JAR artifacts
-7. **Run**: Execute application
-8. **Archive**: Save build artifacts
-
-## 📊 Pipeline Features
-- ✅ Automated testing with JUnit
-- ✅ Build artifact archiving  
-- ✅ Test result reporting
-- ✅ Error handling and cleanup
-- ✅ Environment validation
-- ✅ Comprehensive logging
-
-## 🐛 Troubleshooting
-
-### Common Issues
-- **Permission denied**: Run `chmod +x gradlew`
-- **Java version**: Ensure Java 17+ is installed
-- **Gradle not found**: Use wrapper (`./gradlew`) not global gradle
-
-### Verify Setup
-```bash
-java -version          # Should show 17.x.x
-./gradlew --version   # Should work without errors
-./gradlew tasks       # List available tasks
-```
-
-## 📚 Learning Objectives
-- Understanding Jenkins Scripted Pipeline syntax
-- Implementing CI/CD best practices
-- Java application build automation
-- Automated testing integration
-- Build artifact management
-
-## 🤝 Contributing
-1. Fork the repository
-2. Create a feature branch
-3. Commit your changes
-4. Push to the branch  
-5. Create a Pull Request
-
-## 📄 License
-This project is for educational purposes.
-EOF
-```
-**Purpose**: Comprehensive documentation with usage instructions and troubleshooting.
-
-### Step 6: Test Local Build and Commit to GitHub
-
-#### 6.1 Verify Local Build Works
-```bash
-# Test Gradle wrapper works
-./gradlew --version
-
-# Test Java compilation
-./gradlew compileJava
-
-# Test unit tests
-./gradlew test
-
-# Test full build
-./gradlew build
-
-# Test application execution
-./gradlew run
-```
-**Expected Output**: Should see "Hello, Jenkins!" message and build success.
-
-#### 6.2 Commit All Files to Git
-```bash
-# Check current status
-git status
-
-# Add all project files
 git add .
-
-# Verify what will be committed
-git status
-
-# Create commit with descriptive message
-git commit -m "feat: Complete Java application with Jenkins scripted pipeline
-
-- Add HelloWorld.java main application
-- Add JUnit test cases with comprehensive coverage  
-- Add Gradle build configuration with Java 17
-- Add complete Gradle wrapper for consistent builds
-- Add comprehensive Jenkins scripted pipeline with 8 stages
-- Add detailed README with usage instructions
-
-Pipeline includes: checkout, environment check, compile, test, build, run, archive, cleanup"
 ```
+**Explanation**: Stages all new files for commit.
 
-#### 6.3 Push to GitHub Repository
+#### 7.2 Commit Changes
 ```bash
-# Push to main branch
-git push origin main
+git commit -m "Initial commit: Add Maven project with Jenkins pipeline
 
-# Verify push succeeded
-git log --oneline -3
+- Added Java application with greeting functionality
+- Added comprehensive unit tests
+- Added Maven POM configuration for Java 17
+- Added Jenkins scripted pipeline with 6 stages
+- Pipeline includes build, test, package, and deploy stages"
 ```
-**Expected Output**: Should show your commit has been pushed successfully.
+**Explanation**: Creates a commit with a descriptive message explaining what was added.
 
-#### 6.4 Verify GitHub Repository
-1. **Open browser** → Go to `https://github.com/YOUR_USERNAME/jenkins-pipeline-lab`
-2. **Check files**: Should see all project files
-3. **Verify Jenkinsfile**: Click on Jenkinsfile to review pipeline code
-4. **Check README**: Should display formatted project documentation
+#### 7.3 Push to GitHub
+```bash
+git push origin main
+```
+**Explanation**: Uploads your local commits to the GitHub repository.
 
-**Why This Step**: Ensures all code is properly version controlled and available for Jenkins to access.
+### Step 8: Configure Jenkins Pipeline Job
 
-### Step 7: Create and Configure Jenkins Pipeline Job
+#### 8.1 Install Required Jenkins Plugins
+1. Go to Jenkins → **"Manage Jenkins"** → **"Manage Plugins"**
+2. Click **"Available"** tab
+3. Search and install these plugins:
+   - **Pipeline Plugin** (if not already installed)
+   - **Git Plugin** (if not already installed)
+   - **Maven Integration Plugin**
+4. Restart Jenkins when prompted
 
-#### 7.1 Create New Pipeline Job
-1. **Navigate**: Jenkins Dashboard → "New Item"
-2. **Job Name**: `jenkins-pipeline-lab`
-3. **Job Type**: Select "Pipeline" 
-4. **Click**: "OK"
+**Explanation**: These plugins provide the functionality needed for pipeline execution, Git integration, and Maven support.
 
-#### 7.2 Configure General Settings
-**In the job configuration page**:
+#### 8.2 Configure Maven Tool
+1. Go to **"Manage Jenkins"** → **"Global Tool Configuration"**
+2. Scroll to **"Maven"** section
+3. Click **"Add Maven"**
+4. **Name**: `Maven`
+5. **Install automatically**: Check this
+6. **Version**: Choose latest Maven 3.x
+7. Click **"Save"**
+
+**Explanation**: This configures Maven as a tool that Jenkins can use in pipelines.
+
+#### 8.3 Create New Pipeline Job
+1. From Jenkins dashboard, click **"New Item"**
+2. **Item name**: `my-first-pipeline`
+3. **Type**: Select **"Pipeline"**
+4. Click **"OK"**
+
+**Explanation**: Creates a new pipeline job that will execute your Jenkinsfile.
+
+#### 8.4 Configure Pipeline Job
+In the job configuration:
 
 1. **Description**: 
    ```
-   Jenkins Scripted Pipeline Lab - Java application with automated CI/CD
-   Demonstrates: checkout, compile, test, build, run, and archive stages
+   My first Jenkins scripted pipeline using Maven and GitHub.
+   This pipeline demonstrates basic CI/CD concepts including:
+   - Source code checkout from GitHub
+   - Maven build and compilation
+   - Unit test execution
+   - Artifact packaging
+   - Deployment simulation
    ```
 
-2. **GitHub Project**: ✅ Check this box
-   - **Project url**: `https://github.com/YOUR_USERNAME/jenkins-pipeline-lab/`
-   
-3. **Build Triggers**: (Leave unchecked for now - we'll trigger manually)
+2. **Pipeline Configuration**:
+   - **Definition**: Pipeline script from SCM
+   - **SCM**: Git
+   - **Repository URL**: `https://github.com/YOUR_USERNAME/my-first-jenkins-pipeline.git`
+   - **Credentials**: None (for public repo)
+   - **Branch**: `*/main`
+   - **Script Path**: `Jenkinsfile`
 
-#### 7.3 Configure Pipeline Source
-**In Pipeline section**:
+3. Click **"Save"**
 
-1. **Definition**: Select "Pipeline script from SCM"
-2. **SCM**: Select "Git"
-3. **Repository Configuration**:
-   - **Repository URL**: `https://github.com/YOUR_USERNAME/jenkins-pipeline-lab.git`
-   - **Credentials**: (None - public repository)
-   - **Branches to build**: `*/main`
-4. **Script Path**: `Jenkinsfile`
-5. **Lightweight checkout**: ✅ Check this (faster checkouts)
+**Explanation**: 
+- **SCM (Source Control Management)**: Tells Jenkins to get the pipeline script from your Git repository
+- **Repository URL**: Points to your GitHub repository
+- **Script Path**: Specifies which file contains the pipeline script
 
-#### 7.4 Save Configuration  
-1. **Click**: "Save" button
-2. **Verify**: Should return to project dashboard
+### Step 9: Run Your First Pipeline
 
-**Why This Configuration**:
-- **Pipeline from SCM**: Jenkins fetches pipeline code from your repository
-- **Automatic Updates**: Pipeline changes when you update Jenkinsfile
-- **Version Control**: Pipeline configuration is stored with your code
+#### 9.1 Trigger Pipeline Build
+1. From your pipeline job page, click **"Build Now"**
+2. Watch the **"Build History"** section for a new build
 
-### Step 8: Run Your First Jenkins Pipeline
+**Explanation**: This starts the pipeline execution. Jenkins will clone your repository and execute the Jenkinsfile.
 
-#### 8.1 Trigger Initial Build
-1. **Navigate**: Go to your `jenkins-pipeline-lab` job
-2. **Click**: "Build Now" (left sidebar)
-3. **Observe**: Build appears in "Build History"
-4. **Monitor**: Click on build number (e.g., #1) to see progress
+#### 9.2 Monitor Pipeline Execution
+1. Click on the build number (e.g., **#1**)
+2. Click **"Console Output"** to see real-time logs
+3. Watch each stage execute:
+   - ✅ Checkout
+   - ✅ Build  
+   - ✅ Test
+   - ✅ Package
+   - ✅ Deploy
+   - ✅ Notification
 
-#### 8.2 Monitor Pipeline Execution
-1. **Click**: Build number → "Console Output"
-2. **Watch**: Real-time execution logs
-3. **Observe**: Each pipeline stage executing:
-   ```
-   [Pipeline] Start of Pipeline
-   [Pipeline] node
-   [Pipeline] stage (🔄 Checkout)
-   [Pipeline] stage (🔍 Environment)  
-   [Pipeline] stage (📋 Build Info)
-   [Pipeline] stage (🔨 Compile)
-   [Pipeline] stage (🧪 Test)
-   [Pipeline] stage (📦 Build)
-   [Pipeline] stage (🚀 Run)
-   [Pipeline] stage (📚 Archive)
-   [Pipeline] stage (🧹 Cleanup)
-   ```
+**Explanation**: Console output shows detailed logs of what Jenkins is doing at each step.
 
-#### 8.3 Expected Successful Output
-**Console should show**:
+#### 9.3 View Pipeline Visualization
+1. From the build page, click **"Pipeline Steps"** or **"Stage View"**
+2. See visual representation of pipeline stages
+3. Click on individual stages to see their logs
+
+**Explanation**: Jenkins provides visual feedback on pipeline progress and results.
+
+### Step 10: Verify Results
+
+#### 10.1 Check Test Results
+1. From build page, click **"Test Result"**
+2. Verify all 4 test cases passed
+3. Review test execution details
+
+**Expected Results**: 4 tests run, 0 failures, 0 errors
+
+#### 10.2 Check Build Artifacts
+1. From build page, scroll to **"Build Artifacts"**
+2. See the generated JAR file: `my-first-jenkins-pipeline-1.0-SNAPSHOT.jar`
+3. Download and verify the artifact
+
+**Explanation**: Jenkins archived the compiled JAR file as specified in the pipeline.
+
+#### 10.3 Verify Build Success
+**Expected Console Output** (key sections):
 ```
 Started by user admin
-Running on Jenkins in /var/lib/jenkins/workspace/jenkins-pipeline-lab
-[Pipeline] { (🔄 Checkout)
-✅ Source code checkout completed
-
-[Pipeline] { (🔍 Environment)  
-=== Build Environment Information ===
-Java Version: openjdk version "17.0.x"
-✅ Environment check completed
-
-[Pipeline] { (🔨 Compile)
-BUILD SUCCESSFUL in Xs
-✅ Source code compilation completed
-
-[Pipeline] { (🧪 Test)
-BUILD SUCCESSFUL in Xs  
-✅ Unit tests completed successfully
-
-[Pipeline] { (🚀 Run)
-🚀 Hello, Jenkins! This is my first scripted pipeline.
-📅 Pipeline executed on: 2025-09-24T...
-✅ Application execution completed
-
-[Pipeline] End of Pipeline
+Cloning the remote Git repository
+✅ Checkout completed successfully
+✅ Build completed successfully  
+✅ All tests passed successfully
+✅ Packaging completed successfully
+✅ Deployment simulation completed
+📢 Pipeline completed successfully!
 Finished: SUCCESS
 ```
 
-#### 8.4 Verify Build Artifacts
-1. **Go to**: Job dashboard → Latest build
-2. **Check**: "Build Artifacts" section (should show JAR file)
-3. **View**: "Test Result" (should show test summary)
-4. **Review**: "Console Output" for detailed logs
+## Understanding the Pipeline Script {#understanding-pipeline}
 
-#### 8.5 Troubleshoot Common Issues
+### Pipeline Structure Breakdown
 
-**If build fails with "gradlew not found"**:
-```bash
-# On your local machine, fix and recommit:
-chmod +x gradlew
-git add gradlew
-git commit -m "fix: Make gradlew executable"
-git push origin main
-```
-
-**If Java version issues**:
-```bash  
-# On Jenkins server:
-sudo systemctl edit jenkins
-# Add: Environment="JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64"
-sudo systemctl restart jenkins
-```
-
-**If Git checkout fails**:
-1. Verify repository URL in job configuration
-2. Check branch name is `main` not `master`
-3. Ensure repository is public or add credentials
-
-#### 8.6 Understanding the Build Process
-**What just happened**:
-1. ✅ Jenkins fetched your code from GitHub
-2. ✅ Gradle wrapper downloaded Gradle automatically  
-3. ✅ Java code was compiled successfully
-4. ✅ Unit tests ran and passed
-5. ✅ JAR file was created and archived
-6. ✅ Application executed and printed output
-7. ✅ Pipeline completed successfully
-
-**This proves your CI/CD pipeline works end-to-end!** 🎉
-
-### Step 9: Enhance and Experiment with Your Pipeline
-
-#### 9.1 Make Changes and Test CI/CD Flow
-```bash
-# On your local machine, make a simple change
-cd ~/jenkins-pipeline-lab
-
-# Update the Java application
-cat > src/HelloWorld.java << 'EOF'
-public class HelloWorld {
-    public static void main(String[] args) {
-        System.out.println("🚀 Hello, Jenkins! Pipeline v2.0 is running!");
-        System.out.println("📅 Build executed on: " + java.time.LocalDateTime.now());
-        System.out.println("🔥 This is an updated version with new features!");
-        System.out.println("✅ CI/CD pipeline is working perfectly!");
-    }
-    
-    public String getMessage() {
-        return "Hello, Jenkins v2.0!";
-    }
-    
-    public String getVersion() {
-        return "2.0.0";
-    }
-}
-EOF
-
-# Update test to match
-sed -i 's/Hello, Jenkins!/Hello, Jenkins v2.0!/g' test/HelloWorldTest.java
-sed -i 's/1\.0\.0/2.0.0/g' test/HelloWorldTest.java
-```
-
-#### 9.2 Test Changes Locally
-```bash
-# Verify changes work locally
-./gradlew clean build run
-
-# Commit and push changes
-git add .
-git commit -m "feat: Update application to v2.0 with enhanced messaging"
-git push origin main
-```
-
-#### 9.3 Trigger Automated Build
-1. **Go to Jenkins** → Your job dashboard
-2. **Click**: "Build Now"  
-3. **Watch**: New build automatically picks up your changes
-4. **Verify**: Application now shows "v2.0" in output
-
-#### 9.4 Add Build Badge to README
-```bash
-# Update README with build status (replace YOUR_JENKINS_URL and YOUR_USERNAME)
-cat >> README.md << 'EOF'
-
-## 🏗️ Build Status
-[![Build Status](http://YOUR_JENKINS_URL:8080/buildStatus/icon?job=jenkins-pipeline-lab)](http://YOUR_JENKINS_URL:8080/job/jenkins-pipeline-lab/)
-
-EOF
-
-git add README.md
-git commit -m "docs: Add Jenkins build status badge"
-git push origin main
-```
-
----
-
-## Understanding Scripted Pipeline {#understanding-scripted-pipeline}
-
-### Scripted Pipeline Syntax
-
-#### Basic Structure
+#### 1. Node Block
 ```groovy
 node {
-    // Pipeline code goes here
-    stage('Stage Name') {
-        // Stage steps
-    }
+    // All pipeline logic goes here
 }
 ```
+**Purpose**: Defines that this pipeline should run on a Jenkins agent (worker node).
 
-#### Key Elements Explained:
-
-1. **node**: Specifies where the pipeline runs
-   ```groovy
-   node {
-       // Runs on any available agent
-   }
-   
-   node('linux') {
-       // Runs specifically on Linux agents
-   }
-   ```
-
-2. **stage**: Logical grouping of steps
-   ```groovy
-   stage('Build') {
-       echo "Building application..."
-       sh 'gradle build'
-   }
-   ```
-
-3. **echo**: Print messages to console
-   ```groovy
-   echo "This message appears in console output"
-   ```
-
-4. **sh**: Execute shell commands
-   ```groovy
-   sh 'ls -la'
-   sh '''
-       echo "Multi-line"
-       echo "shell commands"
-   '''
-   ```
-
-5. **checkout scm**: Get code from source control
-   ```groovy
-   checkout scm  // Uses job's configured SCM
-   ```
-
-### Advanced Pipeline Features
-
-#### Variables and Parameters
+#### 2. Variable Definition
 ```groovy
-node {
-    def appName = 'MyApp'
-    def version = '1.0.0'
-    
-    stage('Build') {
-        echo "Building ${appName} version ${version}"
-    }
-}
+def mvnHome = tool 'Maven'
+def gitRepo = 'https://github.com/YOUR_USERNAME/my-first-jenkins-pipeline.git'
 ```
+**Purpose**: 
+- `mvnHome`: Gets the Maven installation path configured in Jenkins
+- `gitRepo`: Stores repository URL for reference
 
-#### Conditional Execution
+#### 3. Stage Structure
 ```groovy
-node {
-    stage('Deploy') {
-        if (env.BRANCH_NAME == 'main') {
-            echo "Deploying to production"
-        } else {
-            echo "Deploying to staging"
-        }
-    }
+stage('Stage Name') {
+    echo 'Description of what this stage does'
+    // Stage logic here
 }
 ```
+**Purpose**: 
+- Organizes pipeline into logical phases
+- Provides visual feedback in Jenkins UI
+- Enables stage-level reporting and control
 
-#### Error Handling
+#### 4. Key Pipeline Commands
+
+**Checkout Code:**
 ```groovy
-node {
-    try {
-        stage('Test') {
-            sh 'gradle test'
-        }
-    } catch (Exception e) {
-        currentBuild.result = 'FAILURE'
-        echo "Test failed: ${e.getMessage()}"
-    }
+deleteDir()        // Clean workspace
+checkout scm       // Checkout from source control
+```
+
+**Maven Commands:**
+```groovy
+withEnv(["MVN_HOME=${mvnHome}"]) {
+    sh 'mvn clean compile'
 }
 ```
 
-### Pipeline Best Practices
+**Archive Artifacts:**
+```groovy
+archiveArtifacts artifacts: 'target/*.jar', fingerprint: true
+```
 
-1. **Use Stages for Organization**: Break pipeline into logical stages
-2. **Handle Errors Gracefully**: Use try-catch blocks
-3. **Make Pipelines Idempotent**: Can be run multiple times safely
-4. **Use Workspace Cleanup**: Keep workspace clean between builds
-5. **Archive Important Artifacts**: Save build outputs
-6. **Provide Clear Feedback**: Use descriptive echo statements
+**Error Handling:**
+```groovy
+try {
+    // Code that might fail
+} catch (Exception e) {
+    currentBuild.result = 'UNSTABLE'
+    throw e
+}
+```
 
-### Scripted vs Declarative Pipeline
+### Environment Variables Used
 
-| Aspect | Scripted Pipeline | Declarative Pipeline |
-|--------|------------------|---------------------|
-| Syntax | Groovy scripting | Structured YAML-like |
-| Flexibility | Full programmatic control | Predefined structure |
-| Learning Curve | Steeper | Gentler |
-| Use Case | Complex workflows | Standard CI/CD |
+- `${env.BUILD_NUMBER}`: Current build number
+- `${currentBuild.durationString}`: How long the build took
+- `${mvnHome}`: Maven installation directory
 
----
+### Pipeline Benefits Demonstrated
+
+1. **Automation**: No manual steps required
+2. **Consistency**: Same process every time
+3. **Visibility**: Clear status and progress
+4. **Traceability**: All changes tracked in Git
+5. **Scalability**: Can run on multiple agents
+6. **Integration**: Connects Git, Maven, and Jenkins
 
 ## Troubleshooting {#troubleshooting}
 
-### Common Issues and Quick Solutions
+### Common Issues and Solutions
 
-#### Issue 1: Gradle Wrapper Permission Denied
-**Error**: `./gradlew: Permission denied`
+#### Issue 1: "Maven not found" Error
+**Symptoms**: Pipeline fails with Maven command not found
 **Solution**:
-```bash
-# On local machine:
-chmod +x gradlew
-git add gradlew
-git commit -m "fix: Make gradlew executable"
-git push origin main
-```
+1. Verify Maven is installed: `mvn -version`
+2. Check Jenkins Maven configuration in Global Tool Configuration
+3. Ensure Maven name in Jenkinsfile matches configuration
 
-#### Issue 2: Gradle Wrapper Not Found  
-**Error**: `./gradlew: not found` or `script returned exit code 127`
-**Root Cause**: Gradle wrapper files missing from repository
-**Solution**: Re-add wrapper files:
-```bash
-# Create wrapper files (follow Step 5.1 instructions)
-curl -o gradle/wrapper/gradle-wrapper.jar \
-  https://github.com/gradle/gradle/raw/v8.3.0/gradle/wrapper/gradle-wrapper.jar
-chmod +x gradlew
-git add gradle/ gradlew gradlew.bat
-git commit -m "fix: Add Gradle wrapper files"
-git push origin main
-```
+#### Issue 2: Git Authentication Issues
+**Symptoms**: Cannot clone repository
+**Solutions**:
+- For public repos: Ensure URL is correct
+- For private repos: Add GitHub credentials in Jenkins
+- Check GitHub repository exists and is accessible
 
 #### Issue 3: Java Version Mismatch
-**Error**: `Unsupported class file major version`
-**Solution**: Configure Jenkins to use Java 17:
-```bash
-# On Jenkins server:
-sudo systemctl edit jenkins
-# Add these lines:
-[Service]
-Environment="JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64"
-
-# Restart Jenkins
-sudo systemctl restart jenkins
-```
-
-#### Issue 4: Git Branch Name Error
-**Error**: `fatal: couldn't find remote ref refs/heads/maiin`
-**Root Cause**: Typo in branch name (maiin vs main)
-**Solution**:
-1. Jenkins Dashboard → Your Job → Configure
-2. Find "Branch Specifier" field
-3. Change `*/maiin` to `*/main`
-4. Save and rebuild
-
-#### Issue 5: Repository Access Denied
-**Error**: `Couldn't find any revision to build`
+**Symptoms**: Compilation errors about Java version
 **Solutions**:
-- Verify repository URL is correct
-- Check repository is public or add credentials
-- Ensure branch name is `main` not `master`
+1. Verify Java 17 is installed: `java -version`
+2. Check JAVA_HOME environment variable
+3. Update Maven compiler plugin version in pom.xml
 
-#### Issue 6: Test Compilation Failures
-**Error**: Tests fail to compile or run
-**Solution**: Verify JUnit dependency in build.gradle:
-```gradle
-dependencies {
-    testImplementation 'org.junit.jupiter:junit-jupiter:5.9.2'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-}
+#### Issue 4: Test Failures
+**Symptoms**: Pipeline fails at test stage
+**Solutions**:
+1. Run tests locally first: `mvn test`
+2. Check test code for syntax errors
+3. Verify test assertions are correct
 
-test {
-    useJUnitPlatform()
-}
-```
+#### Issue 5: Permission Denied
+**Symptoms**: Jenkins cannot execute shell commands
+**Solutions**:
+1. Check Jenkins user permissions
+2. Verify file system permissions
+3. Run Jenkins with appropriate user account
 
-### Debugging Techniques
+### Debugging Tips
 
-#### Enable Detailed Logging
-Add this debug stage to your Jenkinsfile:
+#### 1. Enable Verbose Logging
+Add to Jenkinsfile:
 ```groovy
-stage('🐛 Debug') {
-    echo "=== Debug Information ==="
-    echo "Build Number: ${env.BUILD_NUMBER}"
-    echo "Workspace: ${env.WORKSPACE}"
-    echo "Node Name: ${env.NODE_NAME}"
-    echo "Java Home: ${env.JAVA_HOME ?: 'Not set'}"
-    
-    sh '''
-        echo "Current User: $(whoami)"
-        echo "Java Version: $(java -version 2>&1 | head -n 1)"
-        echo "Working Directory: $(pwd)"
-        echo "Available Files:"
-        ls -la
-        echo "Gradle Wrapper Check:"
-        ls -la gradlew gradle/wrapper/ 2>/dev/null || echo "Wrapper files missing"
-    '''
-}
+sh 'mvn -X clean compile'  // -X for debug output
 ```
 
-#### Check Jenkins System Logs
+#### 2. Add Debug Prints
+```groovy
+echo "Current directory: ${pwd()}"
+echo "Build number: ${env.BUILD_NUMBER}"
+sh 'ls -la'  // List current directory contents
+```
+
+#### 3. Check Jenkins Logs
 ```bash
-# View Jenkins service logs
-sudo journalctl -u jenkins -f
-
-# View Jenkins application logs  
 sudo tail -f /var/log/jenkins/jenkins.log
-
-# Check Jenkins system information
-# Go to: Jenkins → Manage Jenkins → System Information
 ```
 
-### Performance Optimization
+#### 4. Validate Jenkinsfile Syntax
+Use Jenkins → Pipeline Syntax → "Pipeline Syntax" to validate Groovy code.
 
-#### Pipeline Best Practices
-1. **Clean Workspace Selectively**: Don't always use `deleteDir()`
-2. **Use Parallel Stages**: Run independent tasks concurrently
-3. **Cache Dependencies**: Reuse downloaded dependencies
-4. **Limit Archive Size**: Only archive necessary artifacts
+### Next Steps for Learning
 
-#### Parallel Execution Example
-```groovy
-stage('🔄 Parallel Tasks') {
-    parallel {
-        'Compile Main': {
-            sh './gradlew compileJava'
-        },
-        'Compile Tests': {
-            sh './gradlew compileTestJava'  
-        },
-        'Code Quality': {
-            sh './gradlew checkstyleMain' // if using checkstyle
-        }
-    }
-}
-```
+#### 1. Enhanced Pipeline Features
+- Add email notifications
+- Implement parallel stages
+- Add approval steps for deployment
+- Integrate with SonarQube for code quality
 
-### Validation Checklist
+#### 2. Advanced Git Integration
+- Trigger builds on Git push (webhooks)
+- Build multiple branches
+- Merge request/pull request builds
 
-Before running pipeline, verify:
-- ✅ Java 17+ installed on Jenkins server
-- ✅ Git repository is accessible 
-- ✅ Gradle wrapper files exist and are executable
-- ✅ Jenkinsfile syntax is valid Groovy
-- ✅ Branch name matches in job configuration
-- ✅ Required Jenkins plugins are installed
+#### 3. Deployment Improvements
+- Deploy to actual servers
+- Use Docker containers
+- Implement blue-green deployments
+- Add rollback capabilities
 
-### Getting Help
+#### 4. Security Enhancements
+- Use Jenkins credentials for sensitive data
+- Implement RBAC (Role-Based Access Control)
+- Secure agent communications
 
-#### Jenkins Resources
-- **Official Documentation**: https://www.jenkins.io/doc/
-- **Pipeline Syntax**: https://www.jenkins.io/doc/book/pipeline/syntax/
-- **Plugin Directory**: https://plugins.jenkins.io/
-
-#### Gradle Resources  
-- **User Manual**: https://docs.gradle.org/current/userguide/userguide.html
-- **Java Plugin**: https://docs.gradle.org/current/userguide/java_plugin.html
-
-#### Community Support
-- **Jenkins Community**: https://www.jenkins.io/chat/
-- **Stack Overflow**: Tag questions with `jenkins` and `jenkins-pipeline`
+#### 5. Monitoring and Metrics
+- Add build metrics collection
+- Implement performance monitoring
+- Create dashboards for build trends
 
 ---
 
-## Congratulations! 🎉 You've Built a Complete CI/CD Pipeline!
+## Conclusion
 
-### What You've Accomplished
+Congratulations! You have successfully:
 
-✅ **Jenkins Installation**: Installed and configured Jenkins on Ubuntu with proper security  
-✅ **Java Application**: Created a complete Java application with unit tests  
-✅ **Build Automation**: Set up Gradle with wrapper for consistent builds  
-✅ **Version Control**: Integrated Git/GitHub for source code management  
-✅ **CI/CD Pipeline**: Wrote a comprehensive 8-stage scripted pipeline  
-✅ **Automated Testing**: Implemented JUnit testing with result reporting  
-✅ **Artifact Management**: Configured build artifact archiving and deployment  
-✅ **Error Handling**: Added robust error handling and cleanup procedures  
-✅ **Troubleshooting**: Learned to debug and resolve common pipeline issues  
+✅ **Installed and configured Jenkins on Ubuntu**
+✅ **Created a Maven-based Java project**
+✅ **Written your first Jenkins scripted pipeline**
+✅ **Integrated Jenkins with GitHub**
+✅ **Implemented a complete CI/CD workflow**
 
-### Pipeline Stages You Mastered
-1. **🔄 Checkout**: Source code retrieval from GitHub
-2. **🔍 Environment**: Build environment validation  
-3. **📋 Build Info**: System information gathering
-4. **🔨 Compile**: Java source code compilation
-5. **🧪 Test**: Automated unit testing with JUnit
-6. **📦 Build**: JAR file creation and packaging
-7. **🚀 Run**: Application execution and validation
-8. **📚 Archive**: Build artifact storage and cleanup
+### Key Concepts Mastered:
 
-### Skills Developed
-- **Jenkins Scripted Pipeline**: Groovy-based pipeline development
-- **Build Automation**: Gradle build tool configuration and usage
-- **Testing Strategy**: Unit testing integration in CI/CD pipelines  
-- **Git Workflow**: Version control and collaborative development
-- **Error Handling**: Pipeline debugging and troubleshooting
-- **DevOps Practices**: Infrastructure as Code principles
+1. **Jenkins Pipeline as Code**: Your build process is now version-controlled
+2. **Maven Integration**: Automated Java build and test process
+3. **Git Integration**: Source code management with Jenkins
+4. **Stage Organization**: Logical separation of build phases
+5. **Artifact Management**: Automated packaging and archival
+6. **Error Handling**: Graceful failure management
 
----
+### This Foundation Enables:
 
-## Next Steps: Expand Your CI/CD Knowledge 🚀
+- **Continuous Integration**: Automatic builds on code changes
+- **Automated Testing**: Instant feedback on code quality
+- **Consistent Builds**: Same process across all environments
+- **Deployment Automation**: Streamlined release processes
+- **Team Collaboration**: Shared, visible build processes
 
-### Immediate Improvements
-1. **Add Code Quality Checks**:
-   ```groovy
-   stage('📊 Code Quality') {
-       sh './gradlew checkstyleMain'  // Code style checking
-       sh './gradlew pmdMain'         // Static analysis
-       sh './gradlew spotbugsMain'    // Bug detection
-   }
-   ```
-
-2. **Implement Multi-Branch Pipeline**:
-   - Create feature branches
-   - Set up automatic PR builds
-   - Configure branch-specific deployments
-
-3. **Add Integration Tests**:
-   ```groovy
-   stage('🔗 Integration Tests') {
-       sh './gradlew integrationTest'
-       publishTestResults testResultsPattern: 'build/test-results/integrationTest/*.xml'
-   }
-   ```
-
-### Advanced Pipeline Features
-4. **Parallel Execution**:
-   ```groovy
-   stage('⚡ Parallel Tasks') {
-       parallel {
-           'Unit Tests': { sh './gradlew test' },
-           'Code Quality': { sh './gradlew check' },
-           'Security Scan': { sh './gradlew dependencyCheckAnalyze' }
-       }
-   }
-   ```
-
-5. **Conditional Deployment**:
-   ```groovy
-   stage('🚀 Deploy') {
-       when { branch 'main' }
-       steps {
-           sh './gradlew deploy'
-       }
-   }
-   ```
-
-6. **Webhook Integration**: Set up automatic builds on Git push events
-
-### Technology Expansions
-7. **Container Integration**: Add Docker support for consistent environments
-8. **Cloud Deployment**: Deploy to AWS, Azure, or GCP
-9. **Monitoring Integration**: Add application performance monitoring
-10. **Security Scanning**: Implement vulnerability scanning in pipeline
-
-### Learning Path Recommendations
-
-#### Beginner to Intermediate
-- **Jenkins Declarative Pipeline**: Learn YAML-based pipeline syntax
-- **Docker Integration**: Containerize your Java application  
-- **Database Integration**: Add database connectivity and migration
-- **API Development**: Convert to REST API with Spring Boot
-
-#### Intermediate to Advanced  
-- **Kubernetes Deployment**: Deploy to Kubernetes clusters
-- **Infrastructure as Code**: Use Terraform or CloudFormation
-- **Monitoring Stack**: Implement ELK stack or Prometheus/Grafana
-- **GitOps**: Implement ArgoCD or Flux for deployment automation
-
----
-
-## Additional Learning Resources 📚
-
-### Official Documentation
-- **[Jenkins Pipeline Handbook](https://www.jenkins.io/doc/book/pipeline/)**: Comprehensive pipeline guide
-- **[Gradle User Guide](https://docs.gradle.org/current/userguide/userguide.html)**: Build automation mastery
-- **[JUnit 5 Documentation](https://junit.org/junit5/docs/current/user-guide/)**: Testing framework details
-
-### Hands-On Tutorials
-- **[Jenkins Tutorial for Beginners](https://www.jenkins.io/doc/tutorials/)**: Step-by-step learning
-- **[Gradle Build Scans](https://gradle.com/build-scans/)**: Advanced build optimization
-- **[Spring Boot with Jenkins](https://spring.io/guides/gs/spring-boot/)**: Enterprise Java development
-
-### Community and Support
-- **[Jenkins Community Chat](https://www.jenkins.io/chat/)**: Real-time help and discussion  
-- **[Stack Overflow - Jenkins](https://stackoverflow.com/questions/tagged/jenkins)**: Q&A community
-- **[GitHub Jenkins Examples](https://github.com/jenkinsci/pipeline-examples)**: Real-world pipeline examples
-
----
-
-## Certificate of Completion 🏆
-
-**You have successfully completed the Jenkins Scripted Pipeline Lab Exercise!**
-
-**Skills Demonstrated**:
-- Jenkins installation and configuration
-- Java application development with testing
-- CI/CD pipeline creation and management  
-- Build automation with Gradle
-- Git/GitHub integration
-- Error handling and troubleshooting
-
-**Ready for**: Intermediate DevOps engineering roles, CI/CD pipeline development, and advanced Jenkins administration.
-
----
-
-**Keep building, keep learning, and happy automating!** 🚀✨
-
-*Remember: The best way to master DevOps is through hands-on practice. Continue experimenting with your pipeline, try new features, and don't be afraid to break things – that's how you learn!*
