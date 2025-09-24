@@ -11,8 +11,8 @@ This guide will walk you through creating your first Jenkins freestyle build job
 
 ## Table of Contents
 1. [Create GitHub Repository](#1-create-github-repository)
-2. [Create Basic Java Project](#2-create-basic-java-project)
-3. [Set up Git and Connect to GitHub](#3-set-up-git-and-connect-to-github)
+2. [Set up Git and Create Basic Java Project](#2-set-up-git-and-connect-to-github)
+3. [Understanding Git Workflow](#3-create-basic-java-project)
 4. [Configure Jenkins Freestyle Job](#4-configure-jenkins-freestyle-job)
 5. [Build and Execute the Project](#5-build-and-execute-the-project)
 6. [Troubleshooting Common Issues](#6-troubleshooting-common-issues)
@@ -46,29 +46,56 @@ This guide will walk you through creating your first Jenkins freestyle build job
 
 ---
 
-## 2. Create Basic Java Project
+## 2. Set up Git and Connect to GitHub
 
-### Step 2.1: Create Project Directory Structure
-Open terminal in Ubuntu and run the following commands:
+Since we created a GitHub repository with initial files (README.md, .gitignore, LICENSE), we need to clone it first and then add our project files. Here's the correct approach:
+
+### Step 2.1: Clone the GitHub Repository
+```bash
+# Navigate to your home directory (or where you want to store projects)
+cd ~
+
+# Clone the repository you created on GitHub
+git clone https://github.com/yourusername/my-first-jenkins-java-project.git
+
+# Navigate into the cloned repository
+cd my-first-jenkins-java-project
+
+# List files to see what GitHub created
+ls -la
+```
+
+You should see:
+- `README.md` (if you chose to create it)
+- `.gitignore` (Java template)
+- `LICENSE` (if you chose MIT license)
+- `.git/` (hidden Git directory)
+
+### Step 2.2: Configure Git (One-time Setup)
+```bash
+# Configure git with your details (replace with your actual information)
+git config user.name "Your Full Name"
+git config user.email "your.email@example.com"
+
+# Optional: Configure global settings (applies to all repositories)
+git config --global user.name "Your Full Name"
+git config --global user.email "your.email@example.com"
+```
+
+### Step 2.3: Create Project Directory Structure
+Now create the Maven project structure in the cloned repository:
 
 ```bash
-# Create project directory
-mkdir ~/my-first-jenkins-java-project
-cd ~/my-first-jenkins-java-project
-
 # Create Maven directory structure
 mkdir -p src/main/java/com/example/app
 mkdir -p src/test/java/com/example/app
 mkdir -p src/main/resources
-```
 
-### Step 2.2: Create pom.xml (Maven Configuration)
-Create a `pom.xml` file in the project root:
-
-```bash
-# Open VS Code in the current directory
+# Open VS Code in the current directory to create the files
 code .
 ```
+
+### Step 2.4: Create pom.xml (Maven Configuration)
 
 Create `pom.xml` with the following content:
 
@@ -144,7 +171,7 @@ Create `pom.xml` with the following content:
 </project>
 ```
 
-### Step 2.3: Create Main Java Class
+### Step 2.5: Create Main Java Class
 Create `src/main/java/com/example/app/App.java`:
 
 ```java
@@ -194,7 +221,7 @@ public class App {
 }
 ```
 
-### Step 2.4: Create Test Class
+### Step 2.6: Create Test Class
 Create `src/test/java/com/example/app/AppTest.java`:
 
 ```java
@@ -240,7 +267,7 @@ public class AppTest {
 }
 ```
 
-### Step 2.5: Create Build Script
+### Step 2.7: Create Build Script
 Create `build.sh` in the project root:
 
 ```bash
@@ -276,7 +303,7 @@ Make the build script executable:
 chmod +x build.sh
 ```
 
-### Step 2.6: Final Project Structure
+### Step 2.8: Final Project Structure
 After completing all the above steps, your project directory should look like this:
 
 ```
@@ -338,60 +365,8 @@ Expected output:
 ./src/test/java/com/example/app/AppTest.java
 ```
 
----
-
-## 3. Set up Git and Connect to GitHub
-
-Since we created a GitHub repository with initial files (README.md, .gitignore, LICENSE), we need to clone it first and then add our project files. Here's the correct approach:
-
-### Step 3.1: Clone the GitHub Repository
-```bash
-# Navigate to your home directory (or where you want to store projects)
-cd ~
-
-# Clone the repository you created on GitHub
-git clone https://github.com/yourusername/my-first-jenkins-java-project.git
-
-# Navigate into the cloned repository
-cd my-first-jenkins-java-project
-
-# List files to see what GitHub created
-ls -la
-```
-
-You should see:
-- `README.md` (if you chose to create it)
-- `.gitignore` (Java template)
-- `LICENSE` (if you chose MIT license)
-- `.git/` (hidden Git directory)
-
-### Step 3.2: Configure Git (One-time Setup)
-```bash
-# Configure git with your details (replace with your actual information)
-git config user.name "Your Full Name"
-git config user.email "your.email@example.com"
-
-# Optional: Configure global settings (applies to all repositories)
-git config --global user.name "Your Full Name"
-git config --global user.email "your.email@example.com"
-```
-
-### Step 3.3: Add Your Project Files
-Now copy or create your project files in this directory:
-
-```bash
-# Create Maven directory structure
-mkdir -p src/main/java/com/example/app
-mkdir -p src/test/java/com/example/app
-mkdir -p src/main/resources
-
-# Open VS Code in the current directory to create the files
-code .
-```
-
-**Important**: Create all the files mentioned in Section 2 (pom.xml, App.java, AppTest.java, build.sh) inside this cloned repository directory.
-
-### Step 3.4: Add and Commit Your Project Files
+### Step 2.9: Add and Commit Your Project Files
+After creating all the project files (pom.xml, App.java, AppTest.java, build.sh), let's commit them to Git:
 ```bash
 # Check the status of your files
 git status
@@ -412,7 +387,7 @@ git commit -m "Add Java project with Maven configuration
 - Set up Maven standard directory structure"
 ```
 
-### Step 3.5: Push Changes to GitHub
+### Step 2.10: Push Changes to GitHub
 ```bash
 # Push your changes to the remote repository
 git push origin main
@@ -421,7 +396,7 @@ git push origin main
 # git push origin master
 ```
 
-### Step 3.6: Verify Repository Upload
+### Step 2.11: Verify Repository Upload
 1. Go to your GitHub repository in the browser: `https://github.com/yourusername/my-first-jenkins-java-project`
 2. Refresh the page
 3. You should see all your project files:
@@ -432,7 +407,13 @@ git push origin main
    - `.gitignore` (original)
    - `LICENSE` (if created)
 
-### Step 3.7: Understanding Git Workflow
+---
+
+## 3. Create Basic Java Project
+
+Now that we have our Git repository set up and cloned, let's add the Java project files:
+
+### Step 3.1: Understanding Git Workflow
 Here are the essential Git commands you'll use regularly:
 
 ```bash
@@ -464,7 +445,7 @@ git log --oneline
 git branch
 ```
 
-### Step 3.8: Alternative Method (If Repository is Empty)
+### Step 3.2: Alternative Method (If Repository is Empty)
 If you created an empty repository without README/license files, you can use this simpler approach:
 
 ```bash
