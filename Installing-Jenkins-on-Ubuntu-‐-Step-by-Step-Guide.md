@@ -10,7 +10,6 @@
 ### 1. Update System Packages
 ```bash
 sudo apt update
-sudo apt upgrade -y
 ```
 
 ### 2. Install Java
