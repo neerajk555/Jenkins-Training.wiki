@@ -595,23 +595,59 @@ echo "✅ Build completed successfully!"
 **⚠️ IMPORTANT**: Before saving, you must configure Maven in Jenkins to avoid the "mvn: command not found" error:
 
 **Method A: Find Maven in Global Tool Configuration**
-1. Open a new browser tab and go to **"Manage Jenkins"** → **"Global Tool Configuration"**
-2. Look for **"Maven"** section (it might be called "Maven installations" or "Apache Maven")
-3. If you see the Maven section:
+
+**Step-by-Step Visual Guide:**
+
+1. **Open Jenkins Dashboard** → Click **"Manage Jenkins"** (left sidebar)
+
+2. **Find Tool Configuration** - Look for one of these options:
+   - **"Global Tool Configuration"** 
+   - **"Configure System"** 
+   - Under **"System Configuration"** → **"Global Tool Configuration"**
+
+3. **Look for Maven Section** - On the tool configuration page, scroll down to find:
+   - **"Maven"** 
+   - **"Maven installations"**
+   - **"Apache Maven"**
+
+4. **If you FIND Maven section:**
    - Click **"Add Maven"**
-   - Configure:
-     - **Name**: `Maven3`
-     - **Install automatically**: ✅ **CHECK THIS BOX**
-     - **Version**: Select `Maven 3.9.6` (or latest available)
+   - **Name**: Enter `Maven3`
+   - **Install automatically**: ✅ **CHECK THIS BOX**
+   - **Version**: Select `Maven 3.9.6` (or latest available)
    - Click **"Save"**
+
+5. **If you DON'T FIND Maven section:**
+   - Your Jenkins is missing the Maven Integration plugin
+   - Follow Method B below to install it
 
 **Method B: If Maven section is missing (older Jenkins versions)**
 1. Go to **"Manage Jenkins"** → **"Manage Plugins"**
-2. Click **"Available"** tab
-3. Search for **"Maven Integration"**
-4. Install the **"Maven Integration plugin"**
-5. Restart Jenkins when prompted
-6. Then follow Method A above
+2. Click **"Available plugins"** tab (or "Available" in older versions)
+3. In the search box, type: `Maven Integration`
+4. Look for **"Maven Integration plugin"** in results
+5. Check the checkbox next to it
+6. Click **"Install without restart"** 
+7. Wait for installation to complete
+8. Go to **"Manage Jenkins"** → **"Restart Jenkins"** (or restart manually)
+9. After restart, try Method A above
+
+**Method B-Alternative: Install Maven System-Wide (FASTEST)**
+If Jenkins Maven configuration is too complicated, just install Maven directly:
+
+```bash
+# SSH to your Jenkins server and run these commands:
+sudo apt update
+sudo apt install maven -y
+
+# Verify Maven installation
+mvn -version
+
+# Restart Jenkins
+sudo systemctl restart jenkins
+```
+
+After this, your Jenkins build will work with the existing script (no changes needed)!
 
 **Method C: Alternative locations to check**
 - **"Manage Jenkins"** → **"Configure System"** (scroll down for Maven)
