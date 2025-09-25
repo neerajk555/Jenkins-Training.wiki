@@ -1,3 +1,5 @@
+# Java Application with Jenkins Pipeline Exercise
+
 ## Overview
 This exercise will guide you through creating a simple Java application, hosting it on GitHub, and setting up a Jenkins pipeline using declarative syntax to build the application automatically.
 
@@ -247,8 +249,82 @@ git push -u origin main
 ## Part 3: Create Jenkins Pipeline
 
 ### Step 1: Create Jenkinsfile
-Create a `Jenkinsfile` in your project root directory:
+Create a `Jenkinsfile` in your project root directory. Choose the version based on your Jenkins server OS:
 
+**For Linux/Mac Jenkins Server:**
+```groovy
+pipeline {
+    agent any
+    
+    tools {
+        maven 'Maven-3.8.6'  // Make sure this matches your Jenkins Maven installation name
+        jdk 'JDK-17'         // Make sure this matches your Jenkins JDK installation name
+    }
+    
+    environment {
+        MAVEN_OPTS = '-Dmaven.test.failure.ignore=true'
+    }
+    
+    stages {
+        stage('Checkout') {
+            steps {
+                echo 'Checking out source code...'
+                checkout scm
+            }
+        }
+        
+        stage('Build') {
+            steps {
+                echo 'Building the application...'
+                sh 'mvn clean compile'
+            }
+        }
+        
+        stage('Test') {
+            steps {
+                echo 'Running unit tests...'
+                sh 'mvn test'
+            }
+            post {
+                always {
+                    junit 'target/surefire-reports/*.xml'
+                }
+            }
+        }
+        
+        stage('Package') {
+            steps {
+                echo 'Packaging the application...'
+                sh 'mvn package -DskipTests'
+            }
+        }
+        
+        stage('Archive Artifacts') {
+            steps {
+                echo 'Archiving artifacts...'
+                archiveArtifacts artifacts: 'target/*.jar', fingerprint: true
+            }
+        }
+    }
+    
+    post {
+        always {
+            echo 'Pipeline execution completed.'
+        }
+        success {
+            echo 'Pipeline executed successfully!'
+        }
+        failure {
+            echo 'Pipeline execution failed!'
+        }
+        unstable {
+            echo 'Pipeline is unstable.'
+        }
+    }
+}
+```
+
+**For Windows Jenkins Server:**
 ```groovy
 pipeline {
     agent any
@@ -440,9 +516,14 @@ Building jar: target/simple-java-app-1.0-SNAPSHOT.jar
 - Verify repository URL is correct
 - Check Jenkins has access to the repository
 
-**Issue 4: Build fails on Windows**
-- Jenkinsfile uses `bat` commands for Windows
-- For Linux/Mac, change `bat` to `sh`
+**Issue 4: "Batch scripts can only be run on Windows nodes" Error**
+- This occurs when using `bat` commands on a Linux/Mac Jenkins server
+- **Solution**: Change all `bat` commands to `sh` in your Jenkinsfile
+- **Example**: Change `bat 'mvn clean compile'` to `sh 'mvn clean compile'`
+
+**Issue 5: Build fails on Windows**
+- Jenkinsfile uses `sh` commands for Linux/Mac
+- For Windows, change `sh` to `bat`
 
 ### Verification Steps
 1. ✅ Local Maven build works: `mvn clean test package`
