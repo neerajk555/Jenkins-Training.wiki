@@ -82,7 +82,6 @@ jenkins-scripted-pipeline-demo/
 #### 1.1 Update System Packages
 ```bash
 sudo apt update
-sudo apt upgrade -y
 ```
 
 **Explanation**: This ensures your system has the latest package information and updates installed packages to their newest versions.
