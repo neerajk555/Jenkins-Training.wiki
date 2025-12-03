@@ -1,3 +1,5 @@
+# Jenkins Scripted Pipeline Lab - Complete Exercise
+
 **A comprehensive, flow-based learning experience for mastering Jenkins CI/CD automation with Scripted Pipelines and GitHub integration.**
 
 ---
@@ -11,9 +13,7 @@
 5. [Module 4: Creating the Pipeline Job](#module-4-creating-the-pipeline-job)
 6. [Module 5: Understanding the Jenkinsfile](#module-5-understanding-the-jenkinsfile)
 7. [Module 6: Running Your First Build](#module-6-running-your-first-build)
-8. [Module 7: Advanced Concepts & Enhancements](#module-7-advanced-concepts--enhancements)
-9. [Module 8: Troubleshooting Guide](#module-8-troubleshooting-guide)
-10. [Best Practices & Next Steps](#best-practices--next-steps)
+8. [Best Practices](#best-practices)
 
 ---
 
@@ -44,8 +44,8 @@ By completing this lab, you'll have:
    - Grasp the concept of stages and pipeline flow
 
 2. **Master GitHub Integration**
-   - Configure Jenkins with GitHub authentication
-   - Set up webhooks for automatic builds
+   - Understand GitHub repository structure
+   - Clone repositories to Jenkins
    - Understand repository synchronization
 
 3. **Build Production-Ready Pipelines**
@@ -122,12 +122,10 @@ public class Calculator {
 
 ### 1.3: The Pipeline Flow
 
-When you commit code to GitHub, this automation happens:
+When you trigger a build, this automation happens:
 
 ```
-Code Push to GitHub
-    ↓
-Jenkins Webhook (Automatic Notification)
+Manual Build Trigger (Click "Build Now")
     ↓
 Stage 1: Checkout         → Clone repository
     ↓
@@ -281,64 +279,6 @@ mvn clean package
 - ✅ All 5 unit tests pass
 - ✅ JAR file created: `target/scripted-pipeline-lab-1.0.0.jar`
 
-### 3.6: Set Up GitHub Credentials in Jenkins
-
-Jenkins needs to authenticate with GitHub. Choose **ONE** method:
-
-#### Method A: HTTPS with Personal Access Token (Easier)
-
-**Step 1: Create Token**
-1. Go to https://github.com/settings/tokens
-2. Click **"Generate new token"**
-3. Name: `Jenkins-Lab`
-4. Expiration: 90 days
-5. Select scopes: `repo` and `admin:repo_hook`
-6. Click **"Generate token"**
-7. **Copy immediately** (you won't see it again)
-
-**Step 2: Add to Jenkins**
-1. In Jenkins, click **"Manage Jenkins"** → **"Manage Credentials"**
-2. Click **"System"** → **"Global credentials"**
-3. Click **"+ Add Credentials"**
-4. **Kind**: "Username with password"
-5. **Username**: Your GitHub username
-6. **Password**: Paste the token
-7. **ID**: `github-credentials`
-8. Click **"Create"**
-
-#### Method B: SSH Keys (More Secure)
-
-**Step 1: Generate SSH Key**
-```bash
-ssh-keygen -t ed25519 -C "your.email@github.com"
-# Save as: ~/.ssh/github_jenkins
-# Passphrase: Optional
-```
-
-**Step 2: Add to GitHub**
-1. Copy public key: `cat ~/.ssh/github_jenkins.pub`
-2. Go to https://github.com/settings/keys
-3. Click **"New SSH key"**
-4. Title: `Jenkins Server`
-5. Paste the public key
-6. Click **"Add SSH key"**
-
-**Step 3: Test Connection**
-```bash
-ssh -T git@github.com
-# Output: "Hi USERNAME! You've successfully authenticated..."
-```
-
-**Step 4: Add to Jenkins**
-1. **Manage Jenkins** → **Manage Credentials** → **System** → **Global credentials**
-2. Click **"+ Add Credentials"**
-3. **Kind**: "SSH Username with private key"
-4. **Username**: `git`
-5. **Private Key**: Paste contents of `~/.ssh/github_jenkins`
-6. **Passphrase**: If set, enter it
-7. **ID**: `github-ssh-key`
-8. Click **"Create"**
-
 ---
 
 ## Module 4: Creating the Pipeline Job
@@ -348,7 +288,6 @@ ssh -T git@github.com
 Before proceeding:
 - ✅ Jenkins is running
 - ✅ You're logged in as admin
-- ✅ GitHub credentials are configured
 
 ### 4.2: Create New Pipeline Job
 
@@ -385,7 +324,7 @@ Fill in these fields:
 ### 4.5: Configure Build Triggers
 
 1. Scroll to **"Build Triggers"** section
-2. Check ☑ **"GitHub hook trigger for GITScm polling"**
+2. Leave unchecked - builds will be triggered manually with "Build Now"
 
 ### 4.6: Optional - Build Timeout
 
@@ -398,26 +337,6 @@ Fill in these fields:
 Click **"Save"** at the bottom.
 
 **Your pipeline job is ready!**
-
-### 4.8: Set Up GitHub Webhook
-
-GitHub needs to know where to send notifications:
-
-1. Go to your GitHub repository
-2. Click **"Settings"** → **"Webhooks"**
-3. Click **"Add webhook"**
-4. **Payload URL**: `http://YOUR_JENKINS_URL/github-webhook/`
-   - Local: `http://localhost:8080/github-webhook/`
-   - Remote: `http://YOUR_IP:8080/github-webhook/`
-5. **Content type**: `application/json`
-6. **Which events?**: "Just the push event"
-7. **Active**: ☑ checked
-8. Click **"Add webhook"**
-
-**Test Webhook:**
-1. Go back to Webhooks page
-2. Click your webhook
-3. Check "Recent Deliveries" - should show green checkmarks (✓)
 
 ---
 
@@ -775,220 +694,20 @@ Your JAR file is available for download:
    java -jar scripted-pipeline-lab-1.0.0.jar
    ```
 
-### 6.6: Trigger Automatic Build via GitHub Push
+### 6.6: Trigger Manual Build
 
-Now test the webhook:
+To run another build manually:
 
-1. Clone your fork locally (if not already)
-2. Make a small change:
-   ```bash
-   echo "# Updated" >> README.md
-   git add README.md
-   git commit -m "Update README"
-   git push origin main
-   ```
-3. Watch Jenkins automatically start a build!
-4. Check the GitHub webhook delivery logs to verify it worked
+1. Go back to your Jenkins job: `Calculator-Pipeline`
+2. Click **"Build Now"** button again
+3. Watch the build start in "Build History"
+4. Monitor console output as before
 
-**Success**: Push code → Webhook notifies Jenkins → Pipeline runs automatically ✅
+**Tip**: In a real environment with webhooks enabled, pushes to GitHub would trigger builds automatically. For this lab, you trigger builds manually.
 
 ---
 
-## Module 7: Advanced Concepts & Enhancements
-
-### 7.1: Adding Post-Build Actions
-
-Extend your Jenkinsfile with post-build steps:
-
-```groovy
-post {
-    always {
-        echo "Cleanup tasks..."
-        // Always runs
-    }
-    success {
-        echo "Build succeeded!"
-        // Runs only on success
-    }
-    failure {
-        echo "Build failed!"
-        // Runs only on failure
-    }
-}
-```
-
-### 7.2: Adding Email Notifications
-
-```groovy
-post {
-    failure {
-        emailext(
-            subject: "Build Failed: ${env.JOB_NAME} #${env.BUILD_NUMBER}",
-            body: "Check console output at ${env.BUILD_URL} to view results",
-            to: "your-email@example.com"
-        )
-    }
-}
-```
-
-### 7.3: Adding Code Coverage
-
-Add to Jenkinsfile:
-
-```groovy
-stage('Code Coverage') {
-    sh 'mvn jacoco:report'
-    publishCoverage adapters: [coberturaAdapter('**/coverage.xml')]
-}
-```
-
-### 7.4: Extending the Calculator Application
-
-1. Add new method to Calculator.java:
-   ```java
-   public int modulo(int a, int b) {
-       if (b == 0) throw new IllegalArgumentException("Modulo by zero");
-       return a % b;
-   }
-   ```
-
-2. Add test in CalculatorTest.java:
-   ```java
-   @Test
-   public void testModulo() {
-       assertEquals(1, calculator.modulo(10, 3));
-       assertEquals(0, calculator.modulo(10, 5));
-   }
-   ```
-
-3. Push to GitHub - pipeline automatically builds!
-
-### 7.5: Adding a Stage for Code Quality
-
-```groovy
-stage('Code Quality') {
-    echo "Running Checkstyle..."
-    sh 'mvn checkstyle:check'
-}
-```
-
-### 7.6: Multi-Branch Pipeline
-
-To build multiple branches automatically:
-
-1. Create new job type: **Multibranch Pipeline**
-2. Configure Git project URL
-3. Jenkins discovers branches automatically
-4. Each branch gets its own pipeline
-
----
-
-## Module 8: Troubleshooting Guide
-
-### Issue: "Repository not found"
-
-**Error**: `fatal: repository 'https://github.com/.../repo.git' not found`
-
-**Solutions:**
-1. Verify repository URL is correct
-2. Test locally: `git clone https://github.com/YOUR_USERNAME/Scripted-Pipeline-Lab.git`
-3. Check GitHub username in URL
-4. Verify repository exists on GitHub
-
-### Issue: "Permission denied (publickey)"
-
-**Error**: `Permission denied (publickey). fatal: Could not read from remote repository.`
-
-**Solutions:**
-1. **If using SSH**: Verify SSH key is added to GitHub Settings
-2. **If using HTTPS**: Verify token hasn't expired
-3. **Wrong credentials**: Check Jenkins job has correct credentials selected
-4. **Solution**: Switch to HTTPS if SSH fails
-
-### Issue: "Java/Maven not found"
-
-**Error**: `java: command not found` or `mvn: command not found`
-
-**Solutions:**
-```bash
-# Verify installations
-java -version
-mvn --version
-
-# If not installed, install them:
-sudo apt-get install -y openjdk-17-jdk
-# See Module 2 for Maven installation
-```
-
-### Issue: "Tests fail in Jenkins but pass locally"
-
-**Causes:**
-- Different Java versions
-- Missing environment variables
-- Different Maven settings
-
-**Solution:**
-```bash
-# Check versions locally
-java -version && mvn --version
-
-# Run exact same commands as pipeline
-mvn clean compile && mvn test && mvn package
-```
-
-### Issue: "BUILD FAILURE - Tests failed"
-
-**Steps to debug:**
-1. Click build number
-2. Click **"Console Output"**
-3. Look for test failure details
-4. See which test failed and why
-5. Fix the test or code
-6. Push to GitHub - pipeline rebuilds
-
-### Issue: "Webhook not triggering builds"
-
-**Check GitHub:**
-1. Repository Settings → Webhooks
-2. Click your webhook
-3. Check "Recent Deliveries"
-4. Green checkmark (✓) = Success
-5. Red X (✗) = Check error details
-
-**Common causes:**
-- Wrong Jenkins URL in webhook
-- Jenkins URL not accessible from GitHub (if local, use ngrok)
-- Build triggers not enabled in Jenkins job
-
-**Solution:**
-```bash
-# If Jenkins is local, use ngrok to expose it:
-ngrok http 8080
-# Use ngrok URL in GitHub webhook
-```
-
-### Issue: "Build takes too long or hangs"
-
-**Solutions:**
-1. Set build timeout in job configuration (30 minutes)
-2. Check for hanging tests
-3. Check console output for where it's stuck
-4. Cancel build if needed: Click build → Click "Stop"
-
-### Common Errors Quick Reference
-
-| Error | Cause | Solution |
-|-------|-------|----------|
-| Repository not found | Wrong URL or doesn't exist | Verify URL, test `git clone` |
-| Permission denied | Wrong credentials or key | Check GitHub creds in Jenkins |
-| Java not found | Not installed | Install OpenJDK 17 |
-| Maven not found | Not installed | Install Maven 3.6.3 |
-| Tests failed | Code error or wrong assertion | Fix code, run `mvn test` locally |
-| Webhook not firing | Misconfigured or Jenkins unreachable | Check GitHub settings, verify URL |
-
----
-
-## Best Practices & Next Steps
+## Best Practices
 
 ### Git Workflow Best Practices
 
@@ -1095,68 +814,6 @@ withCredentials([usernamePassword(credentialsId: 'my-creds', usernameVariable: '
 }
 ```
 
-### Next Steps After This Lab
-
-1. **Experiment with the Pipeline**
-   - Add new stages
-   - Try different Maven commands
-   - Modify error handling
-
-2. **Extend the Application**
-   - Add new Calculator methods
-   - Write more comprehensive tests
-   - Improve code coverage
-
-3. **Learn Declarative Pipelines**
-   - Simpler syntax for standard workflows
-   - More structured approach
-   - Good for teams
-
-4. **Integrate Code Quality Tools**
-   - SonarQube for code analysis
-   - JaCoCo for code coverage
-   - Checkstyle for style enforcement
-
-5. **Set Up Deployment**
-   - Add deployment stage
-   - Deploy to different environments
-   - Use blue-green deployments
-
-6. **Configure Notifications**
-   - Email on build failure
-   - Slack notifications
-   - Teams/Discord integration
-
-### Practice Exercises
-
-**Exercise 1: Extend Calculator**
-- Add `sqrt()` method to Calculator
-- Write unit tests
-- Push to GitHub
-- Watch pipeline build automatically
-
-**Exercise 2: Add Code Quality Stage**
-```groovy
-stage('Code Quality') {
-    sh 'mvn checkstyle:check'
-}
-```
-
-**Exercise 3: Add Email Notifications**
-- Configure email in Jenkins
-- Send notifications on failure
-- Send notifications on success
-
-**Exercise 4: Create Feature Branch Pipeline**
-- Create `develop` branch
-- Set up separate pipeline for it
-- Learn multi-branch pipelines
-
-**Exercise 5: Performance Optimization**
-- Parallel stages for faster builds
-- Caching of Maven dependencies
-- Build profile optimization
-
 ---
 
 ## Quick Reference
@@ -1239,22 +896,10 @@ You've completed the **Jenkins Scripted Pipeline Lab**!
 
 **You've built:**
 - ✅ A working Jenkins pipeline
-- ✅ Automatic builds on GitHub push
+- ✅ Manual build triggering via Jenkins UI
 - ✅ Complete test execution
 - ✅ Artifact management
 - ✅ Error handling and notifications
 
-### What's Next?
-
-1. **Experiment**: Try adding stages and features
-2. **Practice**: Build with your own projects
-3. **Learn**: Explore Declarative Pipelines
-4. **Integrate**: Add code quality and deployment
-5. **Share**: Help others learn Jenkins!
-
 ---
 
-**Thank you for completing this comprehensive Jenkins learning journey!**
-
-*Last Updated: December 3, 2025*  
-*Repository: https://github.com/neerajk555/Scripted-Pipeline-Lab*
